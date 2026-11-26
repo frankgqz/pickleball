@@ -120,7 +120,8 @@ export function joinOffset(
     const w = scoreOf(p, now, cfg, { ...ctx, activePlayers: pool.length, formingDuprAvg: null })
     return w.played + w.wait + w.absence
   })
-  return history.reduce((s, v) => s + v, 0) / history.length + (cfg.courtJoinBonus ?? 0)
+  const hasHistory = pool.some((p) => p.gamesPlayed > 0 || p.minutesPlayed > 0 || p.creditedCycles > 0)
+  return history.reduce((s, v) => s + v, 0) / history.length + (hasHistory ? (cfg.courtJoinBonus ?? 0) : 0)
 }
 
 

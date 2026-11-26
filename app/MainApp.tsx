@@ -13,7 +13,7 @@ import WaitingPanel from "@/components/WaitingPanel";
 import type { PairingEntry } from "@/components/PairingStrip";
 import type { PairingSeen } from "@/components/CourtRolling";
 import GameLog from "@/components/GameLog";
-import { emptyQueue, joinQueue, toggleSit, isSitting, claimCourt, unclaimCourt, submitGame, QueueState } from "@/app/courtQueue";
+import { emptyQueue, joinQueue, joinCredit, toggleSit, isSitting, claimCourt, unclaimCourt, submitGame, QueueState } from "@/app/courtQueue";
 import { CourtConfig, COURT_DEFAULTS, standingScore } from "@/app/courtEngine";
 import { CompletedRound, MatchFormat, Player, StandingsEntry } from "@/components/Types";
 import { signIn, signOut } from "next-auth/react";
@@ -357,10 +357,14 @@ export default function Page() {
     setCourtQueue((prev) => {
       let next: QueueState = { ...prev, players: { ...prev.players }, sitting: { ...prev.sitting } };
       let changed = false;
+      // ONE credit per pass, from the pre-pass pool: a refresh restores the
+      // whole pool in one pass = everyone gets the same (0) credit; a real
+      // mid-session arrival gets the pool mean + bonus (Frank 2026-11-26)
+      const credit = joinCredit(prev, Date.now(), courtCfg, config.courts || 6);
       for (const p of eventPool as any[]) {
         if (!next.players[p.id]) {
           const dupr = p.duprScore ?? p.manualDuprScore ?? 3.0;
-          next = joinQueue(next, p.id, dupr, Date.now(), courtCfg, config.courts || 6);
+          next = joinQueue(next, p.id, dupr, Date.now(), courtCfg, config.courts || 6, credit);
           changed = true;
         }
         const sitting = !!p.isSitting;

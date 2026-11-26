@@ -33,9 +33,19 @@ export function isSitting(s: QueueState, id: string): boolean {
   return s.sitting[id] !== undefined
 }
 
-export function joinQueue(s: QueueState, id: string, dupr: number, now: number, cfg: CourtConfig, courts: number): QueueState {
+/** the join credit for a pass: the pre-pass pool's mean history + the
+ *  catch-up bonus (only once the pack has history — at session start
+ *  nobody is late, so the credit is 0 for all). */
+export function joinCredit(s: QueueState, now: number, cfg: CourtConfig, courts: number): number {
+  return joinOffset(activePlayers(s).map((pid) => s.players[pid]), now, cfg, { courts })
+}
+
+export function joinQueue(s: QueueState, id: string, dupr: number, now: number, cfg: CourtConfig, courts: number, credit?: number): QueueState {
+  // credit = the caller's ONE-PASS join credit (computed against the pool
+  // as it was BEFORE the pass) - without it a bulk restore chains the
+  // offsets and the first-joined player gets none (Frank 2026-11-26)
   const pool = activePlayers(s).map((pid) => s.players[pid])
-  const offset = joinOffset(pool, now, cfg, { courts })
+  const offset = credit ?? joinOffset(pool, now, cfg, { courts })
   return {
     ...s,
     players: {
