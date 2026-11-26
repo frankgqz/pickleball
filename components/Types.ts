@@ -134,6 +134,7 @@ export interface Match {
   team2: string[];   // player IDs
   team1Score?: number;
   team2Score?: number;
+  durationMin?: number; // by-court: the game's length (the timer's minutes)
   bye?: boolean;
   byePlayerId?: string;
 }

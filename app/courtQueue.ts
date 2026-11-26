@@ -193,6 +193,44 @@ export function unclaimCourt(s: QueueState, court: number): QueueState {
   return { ...s, onCourt }
 }
 
+/** Replay the saved ledger into the queue rows (session restore, Frank
+ *  2026-11-26) - so the pick engine remembers who played/sat before a
+ *  refresh. Mirrors submitGame's row updates exactly, with ABSOLUTE sets
+ *  (idempotent: a double render cannot double-count). Legacy matches
+ *  saved without a duration count as 0 minutes (no invented data). */
+export function restoreFromRounds(
+  s: QueueState,
+  rounds: { date: string; matches: { team1: string[]; team2: string[]; durationMin?: number }[]; sittingOut: string[] }[],
+  players: { id: string; dupr: number }[]
+): QueueState {
+  const rows: Record<string, CourtPlayer> = {};
+  for (const p of players) {
+    rows[p.id] = {
+      id: p.id, dupr: p.dupr, gamesPlayed: 0, minutesPlayed: 0,
+      waitSince: Date.now(), creditedCycles: 0, scoreOffset: 0, lastGameFaces: [],
+    };
+  }
+  for (const r of rounds) {
+    const t = Date.parse(r.date);
+    for (const m of r.matches) {
+      const four = [...m.team1, ...m.team2];
+      for (const id of four) {
+        const row = rows[id];
+        if (!row) continue;
+        row.gamesPlayed += 1;
+        row.minutesPlayed += m.durationMin ?? 0;
+        if (!isNaN(t)) row.waitSince = t;
+        row.lastGameFaces = four.filter((x) => x !== id);
+      }
+      for (const id of r.sittingOut) {
+        const row = rows[id];
+        if (row) row.creditedCycles += 1;
+      }
+    }
+  }
+  return { ...s, players: { ...s.players, ...rows } };
+}
+
 /** a submitted game: the four re-enter wanting to play, histories update,
  *  and everyone sitting earns one credited cycle (they sat through it). */
 export function submitGame(

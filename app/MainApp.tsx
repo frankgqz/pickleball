@@ -13,7 +13,7 @@ import WaitingPanel from "@/components/WaitingPanel";
 import type { PairingEntry } from "@/components/PairingStrip";
 import type { PairingSeen } from "@/components/CourtRolling";
 import GameLog from "@/components/GameLog";
-import { emptyQueue, joinQueue, joinCredit, toggleSit, isSitting, claimCourt, unclaimCourt, submitGame, QueueState } from "@/app/courtQueue";
+import { emptyQueue, joinQueue, joinCredit, restoreFromRounds, toggleSit, isSitting, claimCourt, unclaimCourt, submitGame, QueueState } from "@/app/courtQueue";
 import { CourtConfig, COURT_DEFAULTS, standingScore } from "@/app/courtEngine";
 import { CompletedRound, MatchFormat, Player, StandingsEntry } from "@/components/Types";
 import { signIn, signOut } from "next-auth/react";
@@ -404,7 +404,7 @@ export default function Page() {
 
   const handleCourtSubmit = useCallback(async (court: number, team1: string[], team2: string[], s1: number, s2: number, durationMin: number) => {
     const gameNumber = roundHistory.length + 1;
-    const match = { id: "game-" + gameNumber, court, team1, team2, team1Score: s1, team2Score: s2 };
+    const match = { id: "game-" + gameNumber, court, team1, team2, team1Score: s1, team2Score: s2, durationMin };
     if (!dbSessionId && userId) {
       await startNewSession(userId, (eventPool as any[]).map((p) => p.id));
       setSessionEnded(false);
@@ -490,6 +490,9 @@ export default function Page() {
         if (playersResult.success && playersResult.players) {
           const loadedPlayers = playersResult.players;
           setEventPool(loadedPlayers);
+          // replay the ledger into the queue rows so the pick engine
+          // remembers the games/sits from before the refresh
+          setCourtQueue((q) => restoreFromRounds(q, (session.rounds as unknown as CompletedRound[]) ?? [], (loadedPlayers as any[]).map((p: any) => ({ id: p.id, dupr: p.duprScore ?? p.manualDuprScore ?? 3.0 }))));
           const freshEntries = buildEntriesFromPlayers(loadedPlayers);
           setStandings(initializeSeeds(freshEntries, config.orderGap));
           if (session.rounds) {
@@ -506,6 +509,7 @@ export default function Page() {
         loadedRounds.forEach(round => addRoundToHistory(round));
         const derivedIds = [...new Set(loadedRounds.flatMap(r => r.matches.flatMap(m => [...m.team1, ...m.team2, ...(m.byePlayerId ? [m.byePlayerId] : [])])))];
         const derivedPool = derivedIds.map(id => ({ id, name: id, isSitting: false })) as unknown as Player[];
+        setCourtQueue((q) => restoreFromRounds(q, loadedRounds, derivedIds.map((id) => ({ id, dupr: 3.0 }))));
         const computed = initializeSeeds(calculateStandingsFromRounds([], loadedRounds, derivedPool, config), config.orderGap);
         setStandings(computed);
         // the sit flags ride the last round's sittingOut - without them a
