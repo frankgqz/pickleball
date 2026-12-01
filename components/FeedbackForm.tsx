@@ -69,9 +69,6 @@ export function FeedbackForm({ context }: { context?: string }) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="text-sm font-semibold text-text">Send a message</div>
-            <p className="text-xs text-subtext">
-              Goes straight to Frank \u2014 no name needed. Sign it in the message if you like.
-            </p>
             <textarea
               ref={area}
               value={message}
