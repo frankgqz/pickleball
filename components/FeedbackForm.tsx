@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 /**
  * The feedback button + dialog (Frank 2026-11-26): no name field, just a
@@ -50,13 +51,14 @@ export function FeedbackForm({ context }: { context?: string }) {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="bg-muted-bg text-text px-3 py-1 rounded-md text-xs font-medium hover:bg-hover-bg transition-colors"
-        aria-label="Feedback"
+        className="bg-muted-bg text-text px-2.5 py-1 rounded-md text-xs font-medium hover:bg-hover-bg transition-colors"
+        aria-label="Send a message"
+        title="send a message"
       >
-        {"\u2709\uFE0F"} Feedback
+        {"\u2709\uFE0F"}
       </button>
 
-      {open && (
+      {open && createPortal(
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ background: "rgba(0,0,0,0.35)" }}
@@ -66,7 +68,7 @@ export function FeedbackForm({ context }: { context?: string }) {
             className="w-full max-w-md rounded-xl border border-line bg-muted-bg p-4 space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="text-sm font-semibold text-text">Feedback</div>
+            <div className="text-sm font-semibold text-text">Send a message</div>
             <p className="text-xs text-subtext">
               Goes straight to Frank \u2014 no name needed. Sign it in the message if you like.
             </p>
@@ -112,7 +114,8 @@ export function FeedbackForm({ context }: { context?: string }) {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );
