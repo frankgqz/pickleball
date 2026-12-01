@@ -19,6 +19,7 @@ import { CompletedRound, MatchFormat, Player, StandingsEntry } from "@/component
 import { signIn, signOut } from "next-auth/react";
 import { AuthHeader } from "@/components/AuthHeader";
 import { ThemeToggle } from './ThemeToggle'
+import { FeedbackForm } from '@/components/FeedbackForm'
 import { loadSession, removeClubPlayer, getSessionList, endSession, deleteSession, getPlayersByIds, updateSession } from "@/app/actions";
  
 // Hooks
@@ -561,7 +562,10 @@ export default function Page() {
         <div className="relative flex items-center justify-center mb-4">
           <h1 className="text-2xl md:text-3xl font-bold">🏓 Pickleball</h1>
           {/* pinned right — the toggle never moves with the title (Frank) */}
-          <div className="absolute right-0 top-1/2 -translate-y-1/2"><ThemeToggle /></div>
+          <div className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center gap-2">
+            <FeedbackForm context={`event: ${config.eventName || "(unnamed)"} · mode: ${config.format === "COURT" ? "by Court" : "by Round"} · pickleball.gqz.app`} />
+            <ThemeToggle />
+          </div>
         </div>
         <div className="flex items-center justify-between gap-4">
           <a
