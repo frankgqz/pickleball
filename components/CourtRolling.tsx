@@ -103,7 +103,7 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessi
           <h2 className="text-sm font-semibold text-text">Courts</h2>
           {onRefresh && (
             <button onClick={onRefresh} title="refresh the match timers" className="role-quiet px-2 py-0.5 text-xs">
-              time
+              {"\u27F3"} time
             </button>
           )}
         </div>
