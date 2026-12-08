@@ -28,8 +28,14 @@ export function ThemeToggle() {
     setReduce(window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   }, [])
   const ease = 'cubic-bezier(.34,1.56,.64,1)'
-  const move = reduce ? 'none' : `left 320ms ${ease}, top 320ms ${ease}, transform 320ms ${ease}, box-shadow 320ms ease`
   const advance = () => setActiveTheme(themeOrder[(idx + 1) % themeOrder.length])
+  // No boot dance (2026-12-08): the 320ms chain fired on MOUNT, animating
+  // the cluster in (the '5 themes loading then settling' shimmer Frank
+  // saw). Transitions engage one frame after mount - user-driven moves
+  // still animate, the first paint lands settled.
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => { setMounted(true) }, [])
+  const move = reduce || !mounted ? 'none' : `left 320ms ${ease}, top 320ms ${ease}, transform 320ms ${ease}, box-shadow 320ms ease`
 
   return (
     <button
