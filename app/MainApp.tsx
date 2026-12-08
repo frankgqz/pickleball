@@ -560,7 +560,7 @@ export default function Page() {
     <div className="min-h-screen p-4 md:p-8">
       <header className="mb-6 px-2 max-w-6xl mx-auto">
         <div className="relative flex items-center justify-center mb-4">
-          <h1 className="text-2xl md:text-3xl font-bold">🏓 Pickleball</h1>
+          <div className="text-2xl md:text-3xl font-bold">{"🏓"} Pickleball</div>
           {/* pinned left — the feedback envelope (Frank 2026-11-26) */}
           <div className="absolute left-0 top-1/2 -translate-y-1/2">
             <FeedbackForm context={`event: ${config.eventName || "(unnamed)"} · mode: ${config.format === "COURT" ? "by Court" : "by Round"} · pickleball.gqz.app`} />

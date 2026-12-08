@@ -1,5 +1,5 @@
 export const dynamic = 'force-dynamic';
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Providers from "./Providers";  // ADD THIS
 import { googleFontsUrl } from "./theme"; // the theme owns the font URL
@@ -18,9 +18,44 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "Pickle Sessions",
-  description: "Tournament management app",
+const SITE = "https://pickleball.gqz.app";
+const TITLE = "Pickleball Court Queue \u2014 fair rotation for club sessions";
+const DESCRIPTION =
+  "Free pickleball session manager: a live court queue showing who plays next and why \u2014 plus rounds, scores, standings and DUPR-aware matching.";
+
+// The SEO kit (2026-12-04): the app mounts client-side only (ssr:false in
+// ClientWrapper), so this metadata + the content shell in page.tsx are
+// what search engines and link previews actually read.
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    metadataBase: new URL(SITE),
+    title: { default: TITLE, template: "%s \u00b7 Pickleball Court Queue" },
+    description: DESCRIPTION,
+    alternates: { canonical: "/" },
+    openGraph: {
+      type: "website",
+      url: SITE,
+      siteName: "Pickleball Court Queue",
+      title: TITLE,
+      description: DESCRIPTION,
+      images: [{ url: "/og.png", width: 1200, height: 630, alt: "Pickleball Court Queue" }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: TITLE,
+      description: DESCRIPTION,
+      images: ["/og.png"],
+    },
+  };
+}
+
+// theme-color lives in the viewport export (Next 14+), matched to the two
+// system themes the theme-init script picks between
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#1a120b" },
+    { media: "(prefers-color-scheme: dark)", color: "#131316" },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
