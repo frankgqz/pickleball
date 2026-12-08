@@ -45,3 +45,15 @@ tools/.dupr-challenge.json
 _scratch/
 
 *.tgz  # npm pack drop-boxes (binary repair recipe)
+
+# The theme sync set (app/scripts/sync-theme.js writes these at postinstall
+# from frankgqz/theme main) - generated files, tracked nowhere by design:
+# a committed copy LIES about what builds (the Vercel install reverts it every
+# deploy). The source of truth is the theme repo.
+app/ThemeProvider.tsx
+app/ThemeToggle.tsx
+app/theme.css
+app/theme.ts
+app/storage.ts
+app/useTheme.tsx
+app/useTheme.ts
