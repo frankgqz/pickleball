@@ -1,10 +1,10 @@
 "use client";
-import dynamic from "next/dynamic";
-// A Client Component - but SSR is ON (2026-12-04): with ssr:false the app
-// area painted at 0px and the mount shoved the content block down = the
-// CLS 1.0 Lighthouse failure. The app still runs entirely client-side;
-// SSR just emits its first paint. localStorage is isBrowser-guarded.
-const MainApp = dynamic(() => import("./MainApp"));
+// A plain import - NOT next/dynamic (2026-12-08): the dynamic chunk had a
+// load gap at hydration (server HTML -> empty -> chunk lands = the app
+// area blinking, 85k px twice, caught by frame diff). The main bundle
+// carries the app, so SSR + hydration paint the same code = no gap. The
+// app still runs entirely client-side.
+import MainApp from "./MainApp";
 export default function ClientWrapper() {
   return <MainApp />;
 }
