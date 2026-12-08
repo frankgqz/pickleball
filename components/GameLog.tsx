@@ -137,81 +137,77 @@ export default function GameLog({ roundHistory, names, sessionEnded, onEndSessio
                 </div>
               )
             }
+            // the roster locks once there are scores next to the names
+            const scoreLocked = !((shown.team1Score ?? 0) === 0 && (shown.team2Score ?? 0) === 0)
             return (
-              // 2 rows + the middle lane (Frank 2026-12-08): edit sits dead
-              // center of the 4 names; game# and time ride the lane's left
-              <div key={`${r.roundNumber}-${m.id}`} className="rounded-lg border-2 border-line bg-muted-bg p-2.5">
-                <div className="grid grid-cols-[0.9rem_minmax(0,1fr)] gap-x-0.5">
-                  <span className="self-start pt-2 text-[11px] text-subtext leading-none">{m.court ? m.court : "\u2014"}</span>
-                  <div className="flex items-center gap-1 min-w-0">
-                    <div className="flex items-center gap-1 flex-1 min-w-0">
-                      {shown.team1.map((id: string) => (
-                        <span
-                          key={id}
-                          onClick={ed ? () => clickChip(id) : undefined}
-                          title={ed ? "click to select - click another to swap" : undefined}
-                          className={"text-xs font-medium text-text truncate flex-1 min-w-0 h-7 flex items-center px-1.5 rounded-lg border-2 team-1 bg-muted-bg " + (ed ? "cursor-pointer " : "") + (swapSel === id || pendingBye?.playerId === id ? "ring-2 ring-accent" : "")}
-                        >
-                          {nameOf(id)}
-                        </span>
-                      ))}
-                    </div>
-                    {ed ? (
-                      <input type="number" value={shown.team1Score ?? ""} onChange={(e) => setScore("team1Score", e.target.value)} placeholder="0"
-                        className="w-11 shrink-0 h-7 px-1 text-center text-xs rounded-lg border-2 team-1 bg-muted-bg text-text no-spin" />
-                    ) : (
-                      <span className="w-8 shrink-0 text-right text-xs text-text">{shown.team1Score ?? "\u2013"}</span>
-                    )}
+              // 2 rows; the actions float dead center over the 4 names
+              // (Frank: "doesn't take up a row... like floating over")
+              <div key={`${r.roundNumber}-${m.id}`} className="relative rounded-lg border-2 border-line bg-muted-bg p-2.5 grid grid-cols-[0.9rem_minmax(0,1fr)] gap-x-0.5 gap-y-1">
+                <span className="self-start pt-2 text-[11px] text-subtext leading-none">{m.court ? m.court : "\u2014"}</span>
+                <div className="flex items-center gap-1 min-w-0">
+                  <div className="flex items-center gap-1 flex-1 min-w-0">
+                    {shown.team1.map((id: string) => (
+                      <span
+                        key={id}
+                        onClick={ed && !scoreLocked ? () => clickChip(id) : undefined}
+                        title={ed ? (scoreLocked ? "scores lock the roster" : "click to select - click another to swap") : undefined}
+                        className={"text-xs font-medium text-text truncate flex-1 min-w-0 h-7 flex items-center px-1.5 rounded-lg border-2 team-1 bg-muted-bg " + (ed && !scoreLocked ? "cursor-pointer " : "") + (swapSel === id || pendingBye?.playerId === id ? "ring-2 ring-accent" : "")}
+                      >
+                        {nameOf(id)}
+                      </span>
+                    ))}
                   </div>
-                  <span />
-                  <div className="col-start-2 flex items-center gap-2 my-1">
-                    <span className="flex-1 text-[11px] text-subtext truncate">#{r.roundNumber} {"\u00b7"} {t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
-                    <div className="flex items-center justify-center gap-1.5">
-                      {ed ? (
-                        <>
-                          <button onClick={() => { setEdit(null); setSwapSel(null); setPendingBye(null) }} className="role-quiet px-2 h-6 text-xs shrink-0">{"\u2715"} cancel</button>
-                          <button
-                            onClick={() => { if (edit && onEditRound) onEditRound(edit.roundNumber, edit.matches); setEdit(null); setSwapSel(null); setPendingBye(null) }}
-                            className="role-primary px-2 h-6 text-xs shrink-0"
-                          >{"\u2713"} save</button>
-                        </>
-                      ) : (
-                        <>
-                          {onEditRound && (
-                            <button onClick={() => startEdit(r, m)} className="role-quiet px-2 h-6 text-xs shrink-0">edit</button>
-                          )}
-                          {onDeleteRound && (
-                            <button
-                              onClick={() => { if (confirm(`Delete game #${r.roundNumber}? This will recompute session standings.`)) onDeleteRound(r.roundNumber, r.sessionId) }}
-                              className="role-danger px-2 h-6 text-xs shrink-0"
-                            >delete</button>
-                          )}
-                        </>
+                  {ed ? (
+                    <input type="number" value={shown.team1Score ?? ""} onChange={(e) => setScore("team1Score", e.target.value)} placeholder="0"
+                      className="w-11 shrink-0 h-7 px-1 text-center text-xs rounded-lg border-2 team-1 bg-muted-bg text-text no-spin" />
+                  ) : (
+                    <span className="w-8 shrink-0 text-right text-xs text-text">{shown.team1Score ?? "\u2013"}</span>
+                  )}
+                </div>
+                <span />
+                <div className="flex items-center gap-1 min-w-0">
+                  <div className="flex items-center gap-1 flex-1 min-w-0">
+                    {shown.team2.map((id: string) => (
+                      <span
+                        key={id}
+                        onClick={ed && !scoreLocked ? () => clickChip(id) : undefined}
+                        title={ed ? (scoreLocked ? "scores lock the roster" : "click to select - click another to swap") : undefined}
+                        className={"text-xs font-medium text-text truncate flex-1 min-w-0 h-7 flex items-center px-1.5 rounded-lg border-2 team-2 bg-muted-bg " + (ed && !scoreLocked ? "cursor-pointer " : "") + (swapSel === id || pendingBye?.playerId === id ? "ring-2 ring-accent" : "")}
+                      >
+                        {nameOf(id)}
+                      </span>
+                    ))}
+                  </div>
+                  {ed ? (
+                    <input type="number" value={shown.team2Score ?? ""} onChange={(e) => setScore("team2Score", e.target.value)} placeholder="0"
+                      className="w-11 shrink-0 h-7 px-1 text-center text-xs rounded-lg border-2 team-2 bg-muted-bg text-text no-spin" />
+                  ) : (
+                    <span className="w-8 shrink-0 text-right text-xs text-text">{shown.team2Score ?? "\u2013"}</span>
+                  )}
+                </div>
+                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 flex items-center gap-1.5">
+                  <span className="text-[10px] text-subtext">#{r.roundNumber} {"\u00b7"} {t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                  {ed ? (
+                    <>
+                      <button onClick={() => { setEdit(null); setSwapSel(null); setPendingBye(null) }} className="role-quiet px-2 h-6 text-xs shrink-0 shadow-lg">{"\u2715"} cancel</button>
+                      <button
+                        onClick={() => { if (edit && onEditRound) onEditRound(edit.roundNumber, edit.matches); setEdit(null); setSwapSel(null); setPendingBye(null) }}
+                        className="role-primary px-2 h-6 text-xs shrink-0 shadow-lg"
+                      >{"\u2713"} save</button>
+                    </>
+                  ) : (
+                    <>
+                      {onEditRound && (
+                        <button onClick={() => startEdit(r, m)} className="role-quiet px-2 h-6 text-xs shrink-0 shadow-lg">edit</button>
                       )}
-                    </div>
-                    <span className="flex-1" />
-                  </div>
-                  <span />
-                  <div className="flex items-center gap-1 min-w-0">
-                    <div className="flex items-center gap-1 flex-1 min-w-0">
-                      {shown.team2.map((id: string) => (
-                        <span
-                          key={id}
-                          onClick={ed ? () => clickChip(id) : undefined}
-                          title={ed ? "click to select - click another to swap" : undefined}
-                          className={"text-xs font-medium text-text truncate flex-1 min-w-0 h-7 flex items-center px-1.5 rounded-lg border-2 team-2 bg-muted-bg " + (ed ? "cursor-pointer " : "") + (swapSel === id || pendingBye?.playerId === id ? "ring-2 ring-accent" : "")}
-                        >
-                          {nameOf(id)}
-                        </span>
-                      ))}
-                    </div>
-                    {ed ? (
-                      <input type="number" value={shown.team2Score ?? ""} onChange={(e) => setScore("team2Score", e.target.value)} placeholder="0"
-                        className="w-11 shrink-0 h-7 px-1 text-center text-xs rounded-lg border-2 team-2 bg-muted-bg text-text no-spin" />
-                    ) : (
-                      <span className="w-8 shrink-0 text-right text-xs text-text">{shown.team2Score ?? "\u2013"}</span>
-                    )}
-                  </div>
+                      {onDeleteRound && (
+                        <button
+                          onClick={() => { if (confirm(`Delete game #${r.roundNumber}? This will recompute session standings.`)) onDeleteRound(r.roundNumber, r.sessionId) }}
+                          className="role-danger px-2 h-6 text-xs shrink-0 shadow-lg"
+                        >delete</button>
+                      )}
+                    </>
+                  )}
                 </div>
               </div>
             )

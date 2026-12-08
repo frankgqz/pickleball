@@ -14,7 +14,7 @@ import type { PairingEntry } from "@/components/PairingStrip";
 import type { PairingSeen } from "@/components/CourtRolling";
 import GameLog from "@/components/GameLog";
 import { emptyQueue, joinQueue, joinCredit, restoreFromRounds, toggleSit, isSitting, claimCourt, unclaimCourt, submitGame, QueueState, swapCourtSlots, waitingList} from "@/app/courtQueue";
-import { CourtConfig, COURT_DEFAULTS, standingScore } from "@/app/courtEngine";
+import { CourtConfig, COURT_DEFAULTS, standingScore, splitTeams } from "@/app/courtEngine";
 import { CompletedRound, MatchFormat, Player, StandingsEntry } from "@/components/Types";
 import { signIn, signOut } from "next-auth/react";
 import { AuthHeader } from "@/components/AuthHeader";
@@ -404,8 +404,16 @@ export default function Page() {
   }
 
   const handleCourtClaim = useCallback((court: number, ids: string[]) => {
-    setCourtQueue((q) => claimCourt(q, court, ids, Date.now()));
-  }, []);
+    // the court's teams are STORED in claim order (Frank 2026-12-08: swapping
+    // within a court did nothing - splitTeams re-derived the same teams from
+    // the set). First two = team A, last two = team B; reordering the ids
+    // with the card's chip swap is then visible and real.
+    const four = ids.map((id) => courtQueue.players[id]).filter(Boolean);
+    const ordered = four.length === 4
+      ? (() => { const [ta, tb] = splitTeams(four as any); return [...ta.map((x: any) => x.id), ...tb.map((x: any) => x.id)]; })()
+      : ids;
+    setCourtQueue((q) => claimCourt(q, court, ordered, Date.now()));
+  }, [courtQueue]);
 
   // select-then-swap in by-court (Frank 2026-12-08) - the by-round
   // interaction: click one player, click another, they trade places

@@ -116,68 +116,70 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessi
 
             if (claim) {
               const p = claim.ids.map((id) => queue.players[id])
-              const [teamA, teamB] = p.length === 4 ? splitTeams(p) : [p.slice(0, 2), p.slice(2)]
+              // teams = the stored claim order (first two = team A) - a
+              // within-court swap reorders these ids and must SHOW
+              const teamA = p.slice(0, 2)
+              const teamB = p.slice(2)
               const elapsed = Math.max(1, Math.round((now - claim.startedAt) / 60000))
               const setScore = (k: string, v: string) => setScores((prev) => ({ ...prev, [k]: v }))
+              // roster locks once there are scores next to the names (Frank
+              // 2026-12-08): 0-0 or empty = swappable, anything else = fixed
+              const locked = !((s1 === "" || s1 === "0") && (s2 === "" || s2 === "0"))
               return (
-                // 2 rows + the middle lane (Frank 2026-12-08): the action
-                // button sits dead center of the 4 names; undo confirms
-                <div key={court} className="border-2 border-line rounded-lg p-2.5 grid grid-cols-[0.9rem_minmax(0,1fr)] gap-x-0.5">
+                <div key={court} className="relative border-2 border-line rounded-lg p-2.5 grid grid-cols-[0.9rem_minmax(0,1fr)] gap-x-0.5 gap-y-1">
                   <span className="self-start pt-2.5 text-[11px] text-subtext leading-none">{court}</span>
                   <div className="flex items-center gap-1 min-w-0">
                     <div className="flex items-center gap-1 flex-1 min-w-0">
                       {teamA.map((x) => (
-                        <span key={x.id} onClick={() => onSwapClick(court, x.id)} title="click to select - click another to swap"
-                    className={"flex-1 min-w-0 h-8 truncate flex items-center rounded-lg px-2 border-2 team-1 bg-muted-bg text-text text-sm font-medium cursor-pointer" + (swapSel?.id === x.id ? " ring-2 ring-accent" : "")}>{nameOf(x.id)}</span>
+                        <span key={x.id} onClick={locked ? undefined : () => onSwapClick(court, x.id)} title={locked ? "scores lock the roster" : "click to select - click another to swap"}
+                    className={"flex-1 min-w-0 h-8 truncate flex items-center rounded-lg px-2 border-2 team-1 bg-muted-bg text-text text-sm font-medium " + (locked ? "" : "cursor-pointer ") + (swapSel?.id === x.id ? "ring-2 ring-accent" : "")}>{nameOf(x.id)}</span>
                       ))}
                     </div>
                     <input type="number" value={s1} onChange={(e) => setScore(court + "-1", e.target.value)} placeholder="0"
                       className="w-11 shrink-0 h-8 px-1 text-center text-sm rounded-lg border-2 team-1 bg-muted-bg text-text no-spin" />
                   </div>
                   <span />
-                  <div className="col-start-2 flex items-center gap-2 my-1">
-                    <span className="flex-1 text-[11px] text-subtext">{elapsed}m</span>
-                    <div className="flex items-center justify-center gap-1.5">
-                      <button
-                        onClick={() => onSubmit(court, teamA.map((x) => x.id), teamB.map((x) => x.id), parseInt(s1) || 0, parseInt(s2) || 0, elapsed)}
-                        disabled={s1 === "" || s2 === "" || !!sessionEnded}
-                        title={sessionEnded ? "Session ended \u2014 start a new one to play on" : undefined}
-                        className="role-primary px-4 h-7 text-xs font-semibold shrink-0 disabled:opacity-45"
-                      >submit</button>
-                      {onUndoClaim && (undoArm === court ? (
-                        <>
-                          <button
-                            onClick={() => {
-                              setUndoArm(null);
-                              setScores((prev) => {
-                                const next = { ...prev };
-                                delete next[court + "-1"];
-                                delete next[court + "-2"];
-                                return next;
-                              });
-                              onUndoClaim(court);
-                            }}
-                            title="the four go back to the waiting ladder - nothing was recorded"
-                            className="role-danger px-3 h-7 text-xs font-semibold shrink-0"
-                          >confirm undo</button>
-                          <button onClick={() => setUndoArm(null)} className="role-quiet px-2 h-7 text-xs shrink-0">{"\u2715"}</button>
-                        </>
-                      ) : (
-                        <button onClick={() => setUndoArm(court)} className="role-quiet px-3 h-7 text-xs font-semibold shrink-0">undo</button>
-                      ))}
-                    </div>
-                    <span className="flex-1" />
-                  </div>
-                  <span />
                   <div className="flex items-center gap-1 min-w-0">
                     <div className="flex items-center gap-1 flex-1 min-w-0">
                       {teamB.map((x) => (
-                        <span key={x.id} onClick={() => onSwapClick(court, x.id)} title="click to select - click another to swap"
-                    className={"flex-1 min-w-0 h-8 truncate flex items-center rounded-lg px-2 border-2 team-2 bg-muted-bg text-text text-sm font-medium cursor-pointer" + (swapSel?.id === x.id ? " ring-2 ring-accent" : "")}>{nameOf(x.id)}</span>
+                        <span key={x.id} onClick={locked ? undefined : () => onSwapClick(court, x.id)} title={locked ? "scores lock the roster" : "click to select - click another to swap"}
+                    className={"flex-1 min-w-0 h-8 truncate flex items-center rounded-lg px-2 border-2 team-2 bg-muted-bg text-text text-sm font-medium " + (locked ? "" : "cursor-pointer ") + (swapSel?.id === x.id ? "ring-2 ring-accent" : "")}>{nameOf(x.id)}</span>
                       ))}
                     </div>
                     <input type="number" value={s2} onChange={(e) => setScore(court + "-2", e.target.value)} placeholder="0"
                       className="w-11 shrink-0 h-8 px-1 text-center text-sm rounded-lg border-2 team-2 bg-muted-bg text-text no-spin" />
+                  </div>
+                  {/* the actions float dead center over the 4 names (Frank:
+                  "doesn't take up a row... like floating over") */}
+                  <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 flex items-center gap-1.5">
+                    <span className="text-[10px] text-subtext">{elapsed}m</span>
+                    <button
+                      onClick={() => onSubmit(court, teamA.map((x) => x.id), teamB.map((x) => x.id), parseInt(s1) || 0, parseInt(s2) || 0, elapsed)}
+                      disabled={s1 === "" || s2 === "" || !!sessionEnded}
+                      title={sessionEnded ? "Session ended \u2014 start a new one to play on" : undefined}
+                      className="role-primary px-3 h-7 text-xs font-semibold shrink-0 disabled:opacity-45 shadow-lg"
+                    >submit</button>
+                    {onUndoClaim && (undoArm === court ? (
+                      <>
+                        <button
+                          onClick={() => {
+                            setUndoArm(null);
+                            setScores((prev) => {
+                              const next = { ...prev };
+                              delete next[court + "-1"];
+                              delete next[court + "-2"];
+                              return next;
+                            });
+                            onUndoClaim(court);
+                          }}
+                          title="the four go back to the waiting ladder - nothing was recorded"
+                          className="role-danger px-2.5 h-7 text-xs font-semibold shrink-0 shadow-lg"
+                        >confirm undo</button>
+                        <button onClick={() => setUndoArm(null)} className="role-quiet px-2 h-7 text-xs shrink-0 shadow-lg">{"\u2715"}</button>
+                      </>
+                    ) : (
+                      <button onClick={() => setUndoArm(court)} className="role-quiet px-2.5 h-7 text-xs font-semibold shrink-0 shadow-lg">undo</button>
+                    ))}
                   </div>
                 </div>
               )
@@ -196,11 +198,10 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessi
             const forced = sug.available === 4
             const thin = sug.available < 6
             return (
-              // 2 rows + the middle lane: "we're on" dead center (the "built
-              // on" line is gone); the thin-pool warning is the lane's only
-              // rider - the one third-row survivor Frank kept
+              // 2 rows; "we're on" floats dead center over the 4 names; the
+              // thin-pool warning rides the floating strip's flank
               <div key={court}
-                className={"rounded-lg p-2.5 border-2 grid grid-cols-[0.9rem_minmax(0,1fr)] gap-x-0.5 " + (forced ? "border-line bg-panel opacity-70" : "border-line bg-muted-bg")}>
+                className={"relative rounded-lg p-2.5 border-2 grid grid-cols-[0.9rem_minmax(0,1fr)] gap-x-0.5 gap-y-1 " + (forced ? "border-line bg-panel opacity-70" : "border-line bg-muted-bg")}>
                 <span className="self-start pt-2.5 text-[11px] text-subtext leading-none">{court}</span>
                 <div className="flex items-center gap-1 min-w-0">
                   {teamA.map((x) => (
@@ -209,8 +210,13 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessi
                   ))}
                 </div>
                 <span />
-                <div className="col-start-2 flex items-center gap-2 my-1">
-                  <span className="flex-1" />
+                <div className="flex items-center gap-1 min-w-0">
+                  {teamB.map((x) => (
+                    <span key={x.id} onClick={() => onSwapClick(null, x.id)} title="click to select - click another to swap"
+                    className={"flex-1 min-w-0 h-8 truncate flex items-center rounded-lg px-2 border-2 team-2 bg-muted-bg text-text text-sm font-medium cursor-pointer" + (swapSel?.id === x.id ? " ring-2 ring-accent" : "")}>{nameOf(x.id)}</span>
+                  ))}
+                </div>
+                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 flex items-center gap-1.5">
                   <button onClick={() => {
                     // a fresh claim starts with empty score cells (Frank:
                     // the previous game's scores lingered in them)
@@ -223,15 +229,8 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessi
                     onClaim(court, sug.four.map((x) => x.id));
                   }} disabled={!!sessionEnded}
                   title={sessionEnded ? "Session ended \u2014 start a new one to play on" : undefined}
-                  className="role-primary px-4 h-7 text-xs font-semibold shrink-0 disabled:opacity-45">we're on</button>
-                  <span className="flex-1 text-[11px] text-subtext truncate">{forced ? "only 1 pairing \u2014 send it" : thin ? `thin pool \u2014 ${sug.available} choosing` : ""}</span>
-                </div>
-                <span />
-                <div className="flex items-center gap-1 min-w-0">
-                  {teamB.map((x) => (
-                    <span key={x.id} onClick={() => onSwapClick(null, x.id)} title="click to select - click another to swap"
-                    className={"flex-1 min-w-0 h-8 truncate flex items-center rounded-lg px-2 border-2 team-2 bg-muted-bg text-text text-sm font-medium cursor-pointer" + (swapSel?.id === x.id ? " ring-2 ring-accent" : "")}>{nameOf(x.id)}</span>
-                  ))}
+                  className="role-primary px-3 h-7 text-xs font-semibold shrink-0 disabled:opacity-45 shadow-lg">we're on</button>
+                  <span className="text-[10px] text-subtext">{forced ? "only 1 pairing \u2014 send it" : thin ? `thin pool \u2014 ${sug.available}` : ""}</span>
                 </div>
               </div>
             )
