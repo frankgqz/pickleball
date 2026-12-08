@@ -448,6 +448,15 @@ export default function Page() {
         : r
     );
     recalculateStandingsFromHistory(newHistory, currentSession.sessionId, config, eventPool);
+    // the queue re-derives from the corrected ledger (the mid-session
+    // edit gap: the live rows kept their stale numbers until reload)
+    if (config.format === "COURT") {
+      setCourtQueue((q) => restoreFromRounds(
+        q,
+        newHistory.filter(r => r.sessionId === currentSession.sessionId),
+        (eventPool as any[]).map((p: any) => ({ id: p.id, dupr: p.duprScore ?? p.manualDuprScore ?? 3.0 }))
+      ));
+    }
   }, [updateRoundInHistory, roundHistory, currentSession, config, eventPool, recalculateStandingsFromHistory]);
 
   const handleDeleteRound = useCallback((roundNumber: number, sessionId: string) => {
@@ -455,6 +464,14 @@ export default function Page() {
     if (sessionId === currentSession.sessionId) {
       const newHistory = roundHistory.filter(r => !(r.roundNumber === roundNumber && r.sessionId === sessionId));
       recalculateStandingsFromHistory(newHistory, sessionId, config, eventPool);
+      // same replay as the edit path: the ladder re-derives from the ledger
+      if (config.format === "COURT") {
+        setCourtQueue((q) => restoreFromRounds(
+          q,
+          newHistory.filter(r => r.sessionId === sessionId),
+          (eventPool as any[]).map((p: any) => ({ id: p.id, dupr: p.duprScore ?? p.manualDuprScore ?? 3.0 }))
+        ));
+      }
     }
   }, [deleteRoundFromHistory, roundHistory, currentSession, config, eventPool, recalculateStandingsFromHistory]);
 
@@ -714,8 +731,7 @@ export default function Page() {
               // exists (the by-court flow creates it on the first submit)
               if (dbSessionId) await endSession(dbSessionId);
               setSessionEnded(true);
-            }}
-          />
+            }} onEditRound={handleEditRound} onDeleteRound={handleDeleteRound} />
           </>
         ) : (
         <RoundHistoryPanel

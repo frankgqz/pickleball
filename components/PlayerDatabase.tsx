@@ -32,7 +32,7 @@ export default function PlayerDatabase({
   onRefreshPlayers,  // ← Add this
 }: Props) {
   const [search, setSearch] = useState("");
-  const [sortBy, setSortBy] = useState<"recent" | "alpha" | "frequent">("recent");
+  const [sortBy, setSortBy] = useState<"recent" | "alpha" | "frequent" | "dupr">("recent");
   const [infoOpen, setInfoOpen] = useState(false);
   // How often each player joined this user's sessions (for the "frequent" sort)
   const [joinCounts, setJoinCounts] = useState<Record<string, number>>({});
@@ -83,6 +83,7 @@ export default function PlayerDatabase({
     );
     if (sortBy === "alpha") list.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
     if (sortBy === "frequent") list.sort((a, b) => (joinCounts[b.id] ?? 0) - (joinCounts[a.id] ?? 0));
+    if (sortBy === "dupr") list.sort((a, b) => ((b.duprScore ?? (b as any).manualDuprScore ?? -1) - (a.duprScore ?? (a as any).manualDuprScore ?? -1)));
     return list;
   }, [players, search, sortBy, joinCounts]);
 
@@ -286,6 +287,7 @@ export default function PlayerDatabase({
           >
             <option value="recent">Recent</option>
             <option value="frequent">Games</option>
+            <option value="dupr">DUPR</option>
             <option value="alpha">A - Z</option>
           </select>
         </div>

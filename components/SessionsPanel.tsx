@@ -83,7 +83,7 @@ export default function SessionsPanel({
                   <span className="flex-1 min-w-0 truncate text-text">
                     {s.name || "session"}{" "}
                     <span className="text-subtext">
-                      {new Date(s.createdAt).toLocaleDateString()} · {count(s)}p · {(s.rounds?.length ?? 0)}g
+                      {new Date(s.createdAt).toLocaleDateString()} · {count(s)}p · {(s.rounds?.length ?? 0)}g · {(s.config as any)?.format === "COURT" ? "by court" : "by round"}
                     </span>
                   </span>
                   {current ? (
