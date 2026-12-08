@@ -27,6 +27,7 @@ type Props = {
   onUndoClaim?: (court: number) => void
   onSubmit: (court: number, team1: string[], team2: string[], s1: number, s2: number, durationMin: number) => void
   onPairingsSeen?: (seen: PairingSeen[]) => void
+  onRefresh?: () => void
 }
 
 type Suggestion = { four: CourtPlayer[]; steps: ScoreWhy[][]; available: number }
@@ -38,7 +39,7 @@ function usePairingCapture(key: string, seen: PairingSeen[], onPairingsSeen?: (s
   }, [key]);
 }
 
-export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessionEnded, onClaim, onUndoClaim, onSubmit, onPairingsSeen, swapSel, onSwapClick }: Props) {
+export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessionEnded, onClaim, onUndoClaim, onSubmit, onPairingsSeen, swapSel, onSwapClick, onRefresh }: Props) {
   const [scores, setScores] = useState<Record<string, string>>({})
   // undo asks once (Frank 2026-12-08): the lane shows a confirm button
   const [undoArm, setUndoArm] = useState<number | null>(null)
@@ -99,7 +100,14 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessi
     <section className="bg-panel rounded-2xl shadow-xl p-3">
       <div className="flex items-baseline justify-between mb-2">
         <h2 className="text-sm font-semibold text-text">Courts</h2>
-        <span className="text-xs text-subtext">{pool.length} choosing</span>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-subtext">{pool.length} choosing</span>
+          {onRefresh && (
+            <button onClick={onRefresh} title="refresh the match timers" className="role-quiet px-2 py-0.5 text-xs">
+              {"\u27F3"} refresh
+            </button>
+          )}
+        </div>
       </div>
 
       {courtCount === 0 ? (

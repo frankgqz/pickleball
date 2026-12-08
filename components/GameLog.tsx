@@ -5,8 +5,9 @@
 // court should use as much of the by round style for the history") with
 // per-game edit + delete. Every match a round carries gets a card, so a
 // by-round session opened in by-court mode reads correctly too.
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { CompletedRound } from "@/components/Types"
+import { getSessionList } from "@/app/actions"
 
 type Props = {
   roundHistory: CompletedRound[]
@@ -15,11 +16,38 @@ type Props = {
   onEndSession?: () => void
   onEditRound?: (roundNumber: number, updatedMatches: CompletedRound["matches"]) => void
   onDeleteRound?: (roundNumber: number, sessionId: string) => void
+  // the session dropdown (Frank 2026-12-08: "sessions should be a dropdown
+  // box" - the by-round one-panel shape: sessions and games in one panel)
+  userId?: string
+  currentDbSessionId?: string
+  sessionRefreshKey?: number
+  onLoadSession?: (id: string) => void
+  onContinueSession?: (id: string) => void
+  onDeleteSession?: (id: string) => void
 }
 
-export default function GameLog({ roundHistory, names, sessionEnded, onEndSession, onEditRound, onDeleteRound }: Props) {
+export default function GameLog({ roundHistory, names, sessionEnded, onEndSession, onEditRound, onDeleteRound, userId, currentDbSessionId, sessionRefreshKey, onLoadSession, onContinueSession, onDeleteSession }: Props) {
   const nameOf = (id: string) => names[id] || id.slice(0, 6)
   const [edit, setEdit] = useState<{ roundNumber: number; sessionId: string; matches: any[]; focus: string } | null>(null)
+  // the session dropdown state (the by-round one-panel shape)
+  const [sessions, setSessions] = useState<any[]>([])
+  const [picked, setPicked] = useState<string>("")
+  useEffect(() => {
+    if (currentDbSessionId) setPicked(currentDbSessionId)
+  }, [currentDbSessionId])
+  useEffect(() => {
+    if (!userId) return
+    let alive = true
+    getSessionList(userId)
+      .then((r: any) => { if (alive && r.success) setSessions(r.sessions || []) })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [userId, sessionRefreshKey])
+  const count = (s: any): number => {
+    const ids = s.playerIds
+    if (Array.isArray(ids)) return ids.length
+    try { const q = JSON.parse(ids); return Array.isArray(q) ? q.length : 0 } catch { return 0 }
+  }
   const [swapSel, setSwapSel] = useState<string | null>(null)
   // the by-round bye mechanic (Frank 2026-12-08): arm the bye chip, click a
   // game player - they trade (the bye joins the game, the player sits)
@@ -107,10 +135,47 @@ export default function GameLog({ roundHistory, names, sessionEnded, onEndSessio
     <section className="bg-panel rounded-2xl shadow-xl p-3">
       <div className="flex items-baseline justify-between mb-2">
         <h2 className="text-sm font-semibold text-text">Games</h2>
-        <button onClick={onEndSession} disabled={sessionEnded || !onEndSession} className="role-quiet px-2 py-0.5 text-xs disabled:opacity-45">
-          {sessionEnded ? "ended" : "end session"}
+        <button
+          onClick={() => {
+            if (sessionEnded && currentDbSessionId && onContinueSession) onContinueSession(currentDbSessionId)
+            else if (!sessionEnded) onEndSession?.()
+          }}
+          disabled={sessionEnded ? !(currentDbSessionId && onContinueSession) : !onEndSession}
+          className="role-quiet px-2 py-0.5 text-xs disabled:opacity-45"
+        >
+          {sessionEnded ? (currentDbSessionId && onContinueSession ? "continue" : "ended") : "end session"}
         </button>
       </div>
+      {userId ? (
+        <div className="flex items-center gap-1.5 mb-2">
+          <select
+            value={picked}
+            onChange={(e) => {
+              const id = e.target.value
+              if (!id || id === currentDbSessionId) { setPicked(id); return }
+              if (onLoadSession && confirm("Load this session?")) { setPicked(id); onLoadSession(id) }
+              else setPicked(currentDbSessionId ?? "")
+            }}
+            className="flex-1 min-w-0 px-2 py-1.5 bg-muted-bg border border-line rounded-md text-xs text-text"
+          >
+            {!currentDbSessionId && <option value="">current session</option>}
+            {[...sessions].reverse().map((s) => (
+              <option key={s.id} value={s.id}>
+                {(s.isEnded ? "\U0001F3C1" : "\U0001F3BE") + " " + (s.name || "session") + " \u00b7 " + new Date(s.createdAt).toLocaleDateString() + " \u00b7 " + count(s) + "p \u00b7 " + (s.rounds?.length ?? 0) + "g \u00b7 " + ((s.config as any)?.format === "COURT" ? "by court" : "by round")}
+              </option>
+            ))}
+          </select>
+          {onDeleteSession && picked && (
+            <button
+              onClick={() => { if (confirm("Delete this session and all its games? This cannot be undone.")) onDeleteSession(picked) }}
+              title="delete this session"
+              className="role-quiet px-2 py-1.5 text-xs shrink-0"
+            >{"\U0001F5D1"}</button>
+          )}
+        </div>
+      ) : (
+        <div className="text-[10px] text-subtext mb-2">sign in to keep session history</div>
+      )}
       {cards.length === 0 ? (
         <div className="text-xs text-subtext py-4 text-center">no games yet</div>
       ) : (
@@ -142,8 +207,8 @@ export default function GameLog({ roundHistory, names, sessionEnded, onEndSessio
             return (
               // 2 rows; the actions float dead center over the 4 names
               // (Frank: "doesn't take up a row... like floating over")
-              <div key={`${r.roundNumber}-${m.id}`} className="relative rounded-lg border-2 border-line bg-muted-bg p-2.5 grid grid-cols-[0.9rem_minmax(0,1fr)] gap-x-0.5 gap-y-1">
-                <span className="self-start pt-2 text-[11px] text-subtext leading-none">{m.court ? m.court : "\u2014"}</span>
+              <div key={`${r.roundNumber}-${m.id}`} className="relative rounded-lg border-2 border-line bg-muted-bg p-2.5 grid grid-cols-[2.4rem_minmax(0,1fr)] gap-x-0.5 gap-y-1">
+                <span className="self-start pt-2 text-[11px] text-text font-semibold leading-none">#{r.roundNumber}</span>
                 <div className="flex items-center gap-1 min-w-0">
                   <div className="flex items-center gap-1 flex-1 min-w-0">
                     {shown.team1.map((id: string) => (
@@ -164,7 +229,8 @@ export default function GameLog({ roundHistory, names, sessionEnded, onEndSessio
                     <span className="w-8 shrink-0 text-right text-xs text-text">{shown.team1Score ?? "\u2013"}</span>
                   )}
                 </div>
-                <span />
+                {/* the vs slot carries the time now (Frank 2026-12-08) */}
+                <span className="self-center text-[10px] text-subtext leading-none whitespace-nowrap">{t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>
                 <div className="flex items-center gap-1 min-w-0">
                   <div className="flex items-center gap-1 flex-1 min-w-0">
                     {shown.team2.map((id: string) => (
@@ -186,7 +252,6 @@ export default function GameLog({ roundHistory, names, sessionEnded, onEndSessio
                   )}
                 </div>
                 <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 flex items-center gap-1.5">
-                  <span className="text-[10px] text-subtext">#{r.roundNumber} {"\u00b7"} {t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                   {ed ? (
                     <>
                       <button onClick={() => { setEdit(null); setSwapSel(null); setPendingBye(null) }} className="role-quiet px-2 h-6 text-xs shrink-0 shadow-lg">{"\u2715"} cancel</button>
@@ -194,19 +259,17 @@ export default function GameLog({ roundHistory, names, sessionEnded, onEndSessio
                         onClick={() => { if (edit && onEditRound) onEditRound(edit.roundNumber, edit.matches); setEdit(null); setSwapSel(null); setPendingBye(null) }}
                         className="role-primary px-2 h-6 text-xs shrink-0 shadow-lg"
                       >{"\u2713"} save</button>
-                    </>
-                  ) : (
-                    <>
-                      {onEditRound && (
-                        <button onClick={() => startEdit(r, m)} className="role-quiet px-2 h-6 text-xs shrink-0 shadow-lg">edit</button>
-                      )}
                       {onDeleteRound && (
                         <button
                           onClick={() => { if (confirm(`Delete game #${r.roundNumber}? This will recompute session standings.`)) onDeleteRound(r.roundNumber, r.sessionId) }}
                           className="role-danger px-2 h-6 text-xs shrink-0 shadow-lg"
-                        >delete</button>
+                        >{"\U0001F5D1"}</button>
                       )}
                     </>
+                  ) : (
+                    onEditRound && (
+                      <button onClick={() => startEdit(r, m)} className="role-quiet px-2 h-6 text-xs shrink-0 shadow-lg">edit</button>
+                    )
                   )}
                 </div>
               </div>

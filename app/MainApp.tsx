@@ -20,7 +20,6 @@ import { signIn, signOut } from "next-auth/react";
 import { AuthHeader } from "@/components/AuthHeader";
 import { ThemeToggle } from './ThemeToggle'
 import { FeedbackForm } from '@/components/FeedbackForm'
-import SessionsPanel from '@/components/SessionsPanel'
 import { loadSession, removeClubPlayer, getSessionList, endSession, deleteSession, getPlayersByIds, updateSession } from "@/app/actions";
  
 // Hooks
@@ -418,6 +417,9 @@ export default function Page() {
   // select-then-swap in by-court (Frank 2026-12-08) - the by-round
   // interaction: click one player, click another, they trade places
   const [swapSel, setSwapSel] = useState<{ court: number | null; id: string } | null>(null);
+  // the courts refresh button (Frank 2026-12-08): the match timers read
+  // Date.now() at render - this tick re-renders so they run again
+  const [, setTimerTick] = useState(0);
   const handleSwapClick = useCallback((court: number | null, id: string) => {
     if (!swapSel) { setSwapSel({ court, id }); return; }
     if (swapSel.court === court && swapSel.id === id) { setSwapSel(null); return; }
@@ -674,7 +676,7 @@ export default function Page() {
             onClaim={handleCourtClaim}
             onUndoClaim={(court) => setCourtQueue((q) => unclaimCourt(q, court))}
             onSubmit={handleCourtSubmit}
-            onPairingsSeen={handlePairingsSeen} swapSel={swapSel} onSwapClick={handleSwapClick} />
+            onPairingsSeen={handlePairingsSeen} swapSel={swapSel} onSwapClick={handleSwapClick} onRefresh={() => setTimerTick((x) => x + 1)} />
         ) : (
         <CourtsPanel
           roundState={roundState}
@@ -693,8 +695,7 @@ export default function Page() {
           onCancelRound={matchGenActions.cancelRound}
           onVetoBye={vetoPlayerBye}
           onStartNextRound={startNextRound}
-          submitted={roundState.submitted}
-        />
+          submitted={roundState.submitted} />
         )}
 
         {config.format === "COURT" && (
@@ -711,24 +712,6 @@ export default function Page() {
 
         {config.format === "COURT" ? (
           <>
-          <SessionsPanel
-            userId={session?.user?.id}
-            currentDbSessionId={dbSessionId}
-            sessionEnded={sessionEnded}
-            refreshKey={sessionRefreshKey}
-            onLoadSession={handleLoadSession}
-            onContinueSession={handleContinueSession}
-            onEndSession={async (id) => { await endSession(id); setSessionEnded(true); }}
-            onDeleteSession={async (id) => {
-              await deleteSession(id);
-              setCurrentSession({ sessionId: Date.now().toString(), startDate: new Date().toISOString() });
-              setDbSessionId(undefined);
-              setRoundHistory([]);
-              setRoundState({ active: false, format: PICK_PARTNER_FORMAT, matches: [], submitted: false });
-              setEventPool([]);
-              setStandings([]);
-            }}
-          />
           <GameLog
             roundHistory={roundHistory}
             names={names}
@@ -739,7 +722,22 @@ export default function Page() {
               // exists (the by-court flow creates it on the first submit)
               if (dbSessionId) await endSession(dbSessionId);
               setSessionEnded(true);
-            }} onEditRound={handleEditRound} onDeleteRound={handleDeleteRound} />
+            }} onEditRound={handleEditRound} onDeleteRound={handleDeleteRound}
+            userId={session?.user?.id}
+            currentDbSessionId={dbSessionId}
+            sessionRefreshKey={sessionRefreshKey}
+            onLoadSession={handleLoadSession}
+            onContinueSession={handleContinueSession}
+            onDeleteSession={async (id) => {
+              await deleteSession(id);
+              setCurrentSession({ sessionId: Date.now().toString(), startDate: new Date().toISOString() });
+              setDbSessionId(undefined);
+              setRoundHistory([]);
+              setRoundState({ active: false, format: PICK_PARTNER_FORMAT, matches: [], submitted: false });
+              setEventPool([]);
+              setStandings([]);
+              setSessionRefreshKey((k: number) => k + 1);
+            }} />
           </>
         ) : (
         <RoundHistoryPanel
