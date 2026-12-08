@@ -77,7 +77,7 @@ const SOURCESANS3 = '"Source Sans 3", ui-sans-serif, system-ui, sans-serif'
 // just strings — the browser needs the files too. Consumers render this as a
 // <link> in their layout head (Turbopack strips the theme.css @import — see
 // AGENTS.md); theme.css keeps the same URL as its @import for vite consumers.
-export const googleFontsUrl = 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Fredericka+the+Great&family=Bellota:wght@300;400;700&family=Shantell+Sans:ital,wght@0,300..800;1,300..800&family=Source+Sans+3:ital,wght@0,200..900;1,200..900&display=swap'
+export const googleFontsUrl = 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Fredericka+the+Great&family=Bellota:wght@300;400;700&family=Shantell+Sans:ital,wght@0,300..800;1,300..800&family=Source+Sans+3:ital,wght@0,200..900;1,200..900&display=block'
 const SERIF = '"Fraunces", Georgia, "Times New Roman", serif'
 
 // relative luminance (the on-accent label law: a dark fill takes the
