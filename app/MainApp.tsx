@@ -545,13 +545,11 @@ export default function Page() {
   // RENDER
   // ============================================================
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-bg flex items-center justify-center">
-        <p className="text-text text-xl">Loading...</p>
-      </div>
-    );
-  }
+  // No full-app loading gate (2026-12-04): hiding the whole app behind
+  // `if (loading)` made the mount swap the page height = the CLS 1.0 that
+  // failed Lighthouse. The chrome renders at once and the panels fill in
+  // (every panel has its own empty state). The loading flag still drives
+  // usePlayerDatabase's fetch.
 
   
 // <p className="text-sm">Tournament Management & Round Robin Scheduling</p>
