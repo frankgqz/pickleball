@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Providers from "./Providers";  // ADD THIS
 import { googleFontsUrl } from "./theme"; // the theme owns the font URL
+import { cookies } from "next/headers";
 //import '@gqz/theme/theme.css'
 import "./globals.css";
 import Script from 'next/script'
@@ -58,7 +59,17 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // One source of truth for the theme (2026-12-08): the pre-paint script
+  // reads the cookie, and now the server does too - so the SSR'd markup
+  // (the theme toggle's swell, the first paint) MATCHES the client's and
+  // nothing reconfigures after hydration. The legacy map mirrors the
+  // inline script + storage.ts.
+  const cookieTheme = (await cookies()).get("gqz-theme")?.value ?? "";
+  const LEGACY: Record<string, string> = { dark: "night", ink: "onigiri", sky: "bubble", matcha: "onsen" };
+  const VALID = ["wood", "night", "bubble", "onsen", "onigiri"];
+  const mapped = LEGACY[cookieTheme] ?? cookieTheme;
+  const initialTheme = VALID.includes(mapped) ? mapped : undefined;
   return (
     <html
       lang="en"
@@ -84,7 +95,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </Script>
       </head>
       <body className="min-h-full flex flex-col">
-        <Providers>
+        <Providers initialTheme={initialTheme as never}>
           {children}
         </Providers>
       </body>

@@ -5,12 +5,15 @@ import { getStoredTheme, setStoredTheme } from './storage'
 import type { Theme } from './theme'
 import { themes } from './theme'
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
-  // Start from the theme the inline pre-paint script already applied (the
-  // cookie decision) - a bare 'wood' default made the mount effect repaint
-  // the whole page (wood) before the stored theme repainted it again: the
-  // flash storm on load (Frank 2026-12-08). SSR falls back to wood.
+export function ThemeProvider({ children, initialTheme }: { children: ReactNode; initialTheme?: Theme }) {
+  // One source of truth (2026-12-08): the server passes the cookie's theme
+  // down, so the SSR markup matches the client's first render and nothing
+  // reconfigures after hydration. Order of trust: the server's cookie read
+  // -> the pre-paint script's data-theme attr -> wood. A bare 'wood' default
+  // here made the mount effect repaint the page before the stored theme
+  // repainted it again: the load flash storm (Frank 2026-12-08).
   const [activeTheme, setActiveThemeState] = useState<Theme>(() => {
+    if (initialTheme && initialTheme in themes) return initialTheme
     if (typeof document !== 'undefined') {
       const t = document.documentElement.getAttribute('data-theme')
       if (t && t in themes) return t as Theme

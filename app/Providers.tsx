@@ -8,10 +8,10 @@ import { ThemeProvider } from './ThemeProvider'
 // the page invisible to search. Both providers are SSR-safe (context
 // only; the theme-init script owns the first paint), so children render
 // on the server and the app's client chunk simply arrives after.
-export default function Providers({ children }: { children: React.ReactNode }) {
+export default function Providers({ children, initialTheme }: { children: React.ReactNode; initialTheme?: string }) {
   return (
     <SessionProvider>
-      <ThemeProvider>
+      <ThemeProvider initialTheme={initialTheme as never}>
         {children}
       </ThemeProvider>
     </SessionProvider>
