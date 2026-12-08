@@ -99,15 +99,15 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessi
   return (
     <section className="bg-panel rounded-2xl shadow-xl p-3">
       <div className="flex items-baseline justify-between mb-2">
-        <h2 className="text-sm font-semibold text-text">Courts</h2>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-subtext">{pool.length} choosing</span>
+        <div className="flex items-baseline gap-2">
+          <h2 className="text-sm font-semibold text-text">Courts</h2>
           {onRefresh && (
             <button onClick={onRefresh} title="refresh the match timers" className="role-quiet px-2 py-0.5 text-xs">
-              {"\u27F3"} refresh
+              time
             </button>
           )}
         </div>
+        <span className="text-xs text-subtext">{pool.length} choosing</span>
       </div>
 
       {courtCount === 0 ? (
