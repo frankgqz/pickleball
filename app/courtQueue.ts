@@ -91,8 +91,8 @@ export function waitingList(state: QueueState, cfg: CourtConfig, now: number) {
       const why = scoreOf(p, now, cfg, ctx);
       return {
         id: p.id,
-        // the pick's own slot-1 score — the engine speaks the panel's
-        // direction now: bigger = sooner on court
+        // the pick's own slot-1 cost (lower = sooner); the panel shows
+        // the GAP to the next in line (0 = next up, higher = later)
         score: why.score,
         waitMin: Math.max(0, Math.floor((now - p.waitSince) / 60000)),
         games: p.gamesPlayed,
@@ -106,7 +106,7 @@ export function waitingList(state: QueueState, cfg: CourtConfig, now: number) {
         fitAvg: null,
       };
     })
-    .sort((a, b) => b.score - a.score);
+    .sort((a, b) => a.score - b.score);
 
   // FIT (Frank 2026-11-25): the score AT THE STEP THAT DECIDED them - the
   // pick is a lock-sequence (slot 2 vs the anchor alone, slot 3 vs the

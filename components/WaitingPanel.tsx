@@ -26,7 +26,9 @@ function derivation(
   fitWhy: ScoreWhy | null,
   cfg: CourtConfig,
   cycleRate: number,
-  withFit: boolean
+  withFit: boolean,
+  topScore: number,
+  topFit: number | null
 ): string {
   const f = (v: number) => Math.abs(v).toFixed(2).replace(/\.?0+$/, "");
   const s = (v: number) => (v > 0 ? "+" : "−") + f(v);
@@ -36,18 +38,20 @@ function derivation(
   lines.push(`games: ${row.games} × ${coef(cfg.courtGames)} = ${s(why.played - row.minutesPlayed * cfg.courtMinPlayed)}`);
   lines.push(`on court: ${row.minutesPlayed}m × ${coef(cfg.courtMinPlayed)} = ${s(row.minutesPlayed * cfg.courtMinPlayed)}`);
   lines.push(`dupr: ${row.dupr} × ${coef(cfg.courtDuprScore)} = ${s(why.level)}`);
-  lines.push(`sits missed games: ${row.cycles} × ${coef(-cycleRate)} = ${s(why.absence)}`);
+  lines.push(`sits missed games: ${row.cycles} × ${coef(cycleRate)} = ${s(why.absence)}`);
   lines.push(`join credit: pool avg + bonus ${f(cfg.courtJoinBonus ?? 0)} = ${s(why.offset)}`);
+  lines.push(`the zero (the next player's score): ${s(-topScore)}`);
   lines.push(`────────────────────────────────`);
-  lines.push(`score = ${s(row.score)}`);
+  lines.push(`gap = ${s(row.score - topScore)}`);
   if (withFit && fitWhy) {
     const avg = row.fitAvg ?? anchorDupr;
     const faces = cfg.courtDupLast !== 0 ? Math.round(fitWhy.dupLast / cfg.courtDupLast) : 0;
     lines.push(`fit adds (the DUPR pull):`);
     lines.push(`dupr matching (vs the forming court): |${row.dupr} − ${avg.toFixed(2)}| × ${coef(cfg.courtDuprClose)} = ${s(fitWhy.close)}`);
     lines.push(`dedupe: ${faces} × ${coef(cfg.courtDupLast)} = ${s(fitWhy.dupLast)}`);
+    if (topFit !== null) lines.push(`the zero (the best fit): ${s(-topFit)}`);
     lines.push(`────────────────────────────────`);
-    lines.push(`fit = ${s(row.fit ?? 0)}`);
+    lines.push(`fit gap = ${s((row.fit ?? 0) - (topFit ?? 0))}`);
   }
   return lines.join("\n");
 }
@@ -63,6 +67,8 @@ export default function WaitingPanel({ queue, cfg, names }: Props) {
   const rows = waitingList(queue, cfg, now);
   const quartet = new Set(nextQuartet(queue, cfg, now));
   const cycleRate = sitRate(cfg, Object.keys(queue.onCourt).length, rows.length);
+  const fitVals = rows.map((r) => r.fit).filter((v): v is number => v !== null);
+  const topFit = fitVals.length ? Math.min(...fitVals) : null;
   if (rows.length === 0) return null;
 
   // the formula with the LIVE Court Settings values (Frank: "the current
@@ -70,17 +76,16 @@ export default function WaitingPanel({ queue, cfg, names }: Props) {
   const term = (label: string, v: number) =>
     `${v < 0 ? "−" : "+"} ${label}×${Math.abs(v).toFixed(2).replace(/\.?0+$/, "")}`;
   const formula =
-    `score = ${term("current wait", cfg.courtWaitMin).replace(/^[+−] /, "")} ` +
-    `${term("games", cfg.courtGames)} ${term("min", cfg.courtMinPlayed)} ${term("dupr", cfg.courtDuprScore)} ` +
-    `${term("sits missed games", -cycleRate)} + join credit · ` +
-    `fit = score ${term("dupr matching", cfg.courtDuprClose)} ${term("dedupe", cfg.courtDupLast)}`;
+    `gap = ${term("games", cfg.courtGames)} ${term("min", cfg.courtMinPlayed)} ${term("current wait", cfg.courtWaitMin)} ` +
+    `${term("dupr", cfg.courtDuprScore)} ${term("sits missed games", cycleRate)} + join credit − the next player's score · ` +
+    `fit gap = gap ${term("dupr matching", cfg.courtDuprClose)} ${term("dedupe", cfg.courtDupLast)} − the best fit`;
 
   return (
     <section className="mt-6 bg-panel rounded-2xl shadow-xl px-4 py-3">
       <div className="flex items-baseline justify-between mb-1">
         <h3 className="font-semibold text-subtext text-sm">⏱ Waiting</h3>
         <p className="text-xs text-subtext/70">
-          {rows[0] ? `score = next on court · fit = the score at each pick's step` : "the live score"}
+          {rows[0] ? `0 = next on court, higher = later · fit gap: 0 = the court's best fit` : "the live gap"}
         </p>
       </div>
 
@@ -117,15 +122,15 @@ export default function WaitingPanel({ queue, cfg, names }: Props) {
             </span>
             <span
               className="font-semibold tabular-nums text-text w-11 sm:w-12 text-right cursor-help shrink-0"
-              title={derivation(row, rows[0].dupr, row.why, row.fitWhy, cfg, cycleRate, false)}
+              title={derivation(row, rows[0].dupr, row.why, row.fitWhy, cfg, cycleRate, false, rows[0].score, topFit)}
             >
-              {row.score.toFixed(1)}
+              {(row.score - rows[0].score).toFixed(1)}
             </span>
             <span
               className="tabular-nums text-subtext w-11 sm:w-12 text-right cursor-help shrink-0"
-              title={row.fit === null ? "the anchor — the reference point" : `${row.fitNote}\n${derivation(row, rows[0].dupr, row.why, row.fitWhy, cfg, cycleRate, true)}`}
+              title={row.fit === null ? "the anchor — the reference point" : `${row.fitNote}\n${derivation(row, rows[0].dupr, row.why, row.fitWhy, cfg, cycleRate, true, rows[0].score, topFit)}`}
             >
-              {row.fit === null ? "—" : row.fit.toFixed(1)}
+              {row.fit === null ? "—" : (row.fit - (topFit ?? 0)).toFixed(1)}
             </span>
           </div>
         ))}

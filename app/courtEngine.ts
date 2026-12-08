@@ -1,15 +1,16 @@
 // By-Court mode: the pick engine — Frank's scoring formula (2026-11-03).
-// Higher score = goes on court next. THE SCORE IS THE PANEL'S NUMBER (Frank
-// 2026-11-26: one convention throughout): waits and level add, games,
-// minutes, sits and the pairwise terms subtract.
+// The SCORE is the COST (lower = sooner); the panel shows the GAP to the
+// next in line (Frank 2026-12-08: "the next up person be 0, higher = later")
+// — gap = your score - the next player's score. The knobs are the cost
+// coefficients: games and minutes add, waiting and level subtract.
 
 export type CourtConfig = {
-  courtGames: number // per game played (−7.5)
-  courtWaitMin: number // per minute waited since last game (1)
-  courtDuprClose: number // per DUPR point from the forming average (−10)
-  courtMinPlayed: number // per minute played (−0.25)
-  courtDuprScore: number // per DUPR point of level (1)
-  courtDupLast: number // per shared face with a locked player (−2)
+  courtGames: number // per game played (7.5)
+  courtWaitMin: number // per minute waited since last game (-1)
+  courtDuprClose: number // per DUPR point from the forming average (10)
+  courtMinPlayed: number // per minute played (0.25)
+  courtDuprScore: number // per DUPR point of level (-1)
+  courtDupLast: number // per shared face with a locked player (2)
   courtSitRatio: number // sits/missed multiplier (1 — the slight catch-up)
   courtJoinBonus: number // the late-join catch-up (5 ≈ half a game) —
   //  added flat ON TOP of the pool average, which is always granted full
@@ -29,12 +30,12 @@ export type CourtPlayer = {
 }
 
 export const COURT_DEFAULTS: CourtConfig = {
-  courtGames: -7.5,
-  courtWaitMin: 1,
-  courtDuprClose: -10,
-  courtMinPlayed: -0.25,
-  courtDuprScore: 1,
-  courtDupLast: -2,
+  courtGames: 7.5,
+  courtWaitMin: -1,
+  courtDuprClose: 10,
+  courtMinPlayed: 0.25,
+  courtDuprScore: -1,
+  courtDupLast: 2,
   courtSitRatio: 1,
   courtJoinBonus: 5,
 }
@@ -53,9 +54,8 @@ export type ScoreWhy = {
 
 /** the cost curve Frank specified: 5m -> 8.75, 10m -> 10, 20m -> 12.5 */
 export function gameCost(cfg: CourtConfig, minutes: number): number {
-  // the positive COST curve (5m -> 8.75, 20m -> 12.5) — the knobs are
-  // display-signed, so the curve is their negation
-  return -(cfg.courtGames + cfg.courtMinPlayed * minutes)
+  // the cost curve (5m -> 8.75, 20m -> 12.5)
+  return cfg.courtGames + cfg.courtMinPlayed * minutes
 }
 
 const MIN = 60_000
@@ -81,7 +81,7 @@ export function scoreOf(
   const played = p.gamesPlayed * cfg.courtGames + p.minutesPlayed * cfg.courtMinPlayed
   const wait = ((now - p.waitSince) / MIN) * cfg.courtWaitMin
   const perCycle = sitRate(cfg, ctx.courts, ctx.activePlayers)
-  const absence = -(p.creditedCycles * perCycle)
+  const absence = p.creditedCycles * perCycle
   const level = p.dupr * cfg.courtDuprScore
   const close = ctx.formingDuprAvg === null ? 0 : Math.abs(p.dupr - ctx.formingDuprAvg) * cfg.courtDuprClose
   let dupLast = 0
@@ -96,7 +96,7 @@ export function scoreOf(
 }
 
 /**
- * The lock-sequence pick: highest score locks in, the rest re-score against
+ * The lock-sequence pick: lowest score (cost) locks in, the rest re-score against
  * the forming average + accumulate dup-last. Pick 1 has no forming court,
  * so game 1 of the night sorts by level alone = the standard seeding look.
  */
@@ -121,7 +121,7 @@ export function joinOffset(
     return w.played + w.wait + w.absence
   })
   const hasHistory = pool.some((p) => p.gamesPlayed > 0 || p.minutesPlayed > 0 || p.creditedCycles > 0)
-  return history.reduce((s, v) => s + v, 0) / history.length + (hasHistory ? (cfg.courtJoinBonus ?? 0) : 0)
+  return history.reduce((s, v) => s + v, 0) / history.length - (hasHistory ? (cfg.courtJoinBonus ?? 0) : 0)
 }
 
 
@@ -168,7 +168,7 @@ export function pickCourt(
     const formingDuprAvg = picked.length ? picked.reduce((s, p) => s + p.dupr, 0) / picked.length : null
     const scored = remaining
       .map((c) => scoreOf(c, now, cfg, { ...ctx, activePlayers: players.length, formingDuprAvg }, picked))
-      .sort((a, b) => b.score - a.score)
+      .sort((a, b) => a.score - b.score)
     steps.push(scored)
     const winner = remaining.find((r) => r.id === scored[0].id)!
     picked.push(winner)
