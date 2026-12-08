@@ -205,9 +205,19 @@ export function restoreFromRounds(
 ): QueueState {
   const rows: Record<string, CourtPlayer> = {};
   for (const p of players) {
+    // the ledger speaks for games/minutes/sits/faces - but NOT for the live
+    // wait clock of a player with no games, nor for join credits. Keep those
+    // from the existing row so the replay is safe to RE-RUN mid-session (the
+    // refresh restore + the edit/delete fix, Frank 2026-12-08). A page
+    // reload starts with an empty queue = nothing to keep = the credits
+    // reset to 0 there by design.
+    const prev = s.players[p.id];
     rows[p.id] = {
       id: p.id, dupr: p.dupr, gamesPlayed: 0, minutesPlayed: 0,
-      waitSince: Date.now(), creditedCycles: 0, scoreOffset: 0, lastGameFaces: [],
+      waitSince: prev?.waitSince ?? Date.now(),
+      creditedCycles: 0,
+      scoreOffset: prev?.scoreOffset ?? 0,
+      lastGameFaces: [],
     };
   }
   for (const r of rounds) {

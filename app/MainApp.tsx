@@ -351,6 +351,24 @@ export default function Page() {
   // ---- by-Court mode (Frank 2026-11-03): the rolling queue ----
   const courtCfg = { ...COURT_DEFAULTS, ...(config as CourtConfig) };
 
+  // The refresh restore includes the ladder (Frank 2026-12-08: "refresh
+  // should still restore the data"): hydration rebuilt history + the pool,
+  // but the queue rows started fresh - the pick engine's memory lives in the
+  // ledger, so replay it into the rows once the rounds and pool have landed
+  // (the DB self-heal refill counts too: the signature re-arms when the
+  // rounds grow, and the replay is safe to re-run by design now).
+  const restoreSigRef = useRef("");
+  useEffect(() => {
+    if (loading || config.format !== "COURT") return;
+    const pool = eventPool as any[];
+    const rounds = roundHistory.filter((r) => r.sessionId === currentSession.sessionId);
+    if (pool.length === 0 || rounds.length === 0) return;
+    const sig = `${currentSession.sessionId}:${rounds.length}:${pool.length}`;
+    if (sig === restoreSigRef.current) return;
+    restoreSigRef.current = sig;
+    setCourtQueue((q) => restoreFromRounds(q, rounds as any, pool.map((p: any) => ({ id: p.id, dupr: p.duprScore ?? p.manualDuprScore ?? 3.0 }))));
+  }, [loading, config.format, roundHistory, eventPool, currentSession.sessionId]);
+
   // pool <-> queue sync: joiners enter at the pool mean, leavers leave,
   // sits mirror the pool's isSitting (the engine's clock freezes with them)
   useEffect(() => {
