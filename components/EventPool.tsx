@@ -124,7 +124,7 @@ export default function EventPool({ eventPool, onToggleSitting, onRemoveFromPool
                 <div className="flex-none w-8 h-8">
                   {player.imageUrl ? (
                     <img
-                      src={player.imageUrl}
+                      src={`/api/avatar/${player.id}`}
                       alt={player.name}
                       className={`w-full h-full rounded-full object-cover border border-line ${player.isSitting ? "opacity-50" : ""}`}
                       onError={(e) => {

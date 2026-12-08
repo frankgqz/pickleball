@@ -384,7 +384,7 @@ export default function PlayerDatabase({
                 <div className="flex items-center gap-2.5">
                   <div className="flex-none">
                     {player.imageUrl ? (
-                      <img src={player.imageUrl} alt={player.name} className="w-7 h-7 rounded-full object-cover border border-line" />
+                      <img src={`/api/avatar/${player.id}`} alt={player.name} className="w-7 h-7 rounded-full object-cover border border-line" />
                     ) : (
                       <div className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-[10px] border border-line ${hasId ? 'bg-muted-bg text-text' : 'bg-red-100 text-red-600'}`} style={{ textTransform: 'uppercase' }}>
                         {initials}

@@ -29,6 +29,7 @@ model Player {
   lastRefreshed   DateTime?
   
   clubPlayers     ClubPlayer[]
+  image           PlayerImage?
   
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
@@ -111,4 +112,18 @@ model SessionRound {
 
   @@unique([sessionId, roundNumber])
   @@index([sessionId])
+}
+
+// The avatar BYTES (Frank 2026-12-08: "maybe the avatar can live in our
+// database"). DUPR's image URLs are CloudFront SIGNED and expire within ~2
+// hours (the pre-signature bare form 403s outright), so the picture is
+// captured at fetch time and served from /api/avatar/[id]. Kept OFF the
+// Player row on purpose: every player-list query would otherwise carry
+// ~100KB of image per player.
+model PlayerImage {
+  playerId  String   @id
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  bytes     Bytes
+  mime      String   @default("image/jpeg")
+  updatedAt DateTime @updatedAt
 }

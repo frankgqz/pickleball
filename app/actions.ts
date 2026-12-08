@@ -394,6 +394,23 @@ async function fetchDuprRatingInner(playerId: string) {
         rating = parseFloat(rating);
       }
       const imageUrl = r.imageUrl || null;
+      // The avatar BYTES (Frank 2026-12-08: the avatar lives in OUR database).
+      // DUPR's image URL is CloudFront-signed and expires within ~2 hours -
+      // capture the picture NOW, while the fresh URL still serves. A dead
+      // image is never a failed fetch: the rating is what matters.
+      let imageBytes: Uint8Array<ArrayBuffer> | null = null;
+      let imageMime = "image/jpeg";
+      if (imageUrl) {
+        try {
+          const img = await fetch(imageUrl);
+          if (img.ok) {
+            imageBytes = new Uint8Array(await img.arrayBuffer()) as Uint8Array<ArrayBuffer>;
+            imageMime = img.headers.get("content-type") || "image/jpeg";
+          }
+        } catch {
+          imageBytes = null;
+        }
+      }
 
       let updatedPlayer = await prisma.player.update({
         where: { id: playerId },
@@ -408,6 +425,14 @@ async function fetchDuprRatingInner(playerId: string) {
           lastRefreshed: new Date(),
         },
       });
+
+      if (imageBytes) {
+        await prisma.playerImage.upsert({
+          where: { playerId },
+          update: { bytes: imageBytes, mime: imageMime },
+          create: { playerId, bytes: imageBytes, mime: imageMime },
+        });
+      }
 
       // Sync playerName if name changed from API
       if (data.result?.fullName) {
