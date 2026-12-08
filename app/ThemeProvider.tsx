@@ -6,7 +6,17 @@ import type { Theme } from './theme'
 import { themes } from './theme'
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [activeTheme, setActiveThemeState] = useState<Theme>('wood')
+  // Start from the theme the inline pre-paint script already applied (the
+  // cookie decision) - a bare 'wood' default made the mount effect repaint
+  // the whole page (wood) before the stored theme repainted it again: the
+  // flash storm on load (Frank 2026-12-08). SSR falls back to wood.
+  const [activeTheme, setActiveThemeState] = useState<Theme>(() => {
+    if (typeof document !== 'undefined') {
+      const t = document.documentElement.getAttribute('data-theme')
+      if (t && t in themes) return t as Theme
+    }
+    return 'wood'
+  })
 
   useEffect(() => {
     const stored = getStoredTheme()

@@ -77,6 +77,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             if (saved === 'dark') saved = 'night';
             if (saved === 'ink') saved = 'onigiri';
             if (saved === 'sky') saved = 'bubble';
+            if (saved === 'matcha') saved = 'onsen';
             var theme = saved || (sysDark ? 'night' : 'wood');
             document.documentElement.setAttribute('data-theme', theme);
           })();`}
