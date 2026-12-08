@@ -238,13 +238,25 @@ export async function addPlayer(formData: FormData, userId?: string) {
 }
 
 // Delete a player from global database (and all club associations)
-export async function deletePlayer(id: string) {
+export async function deletePlayer(id: string, userId?: string) {
   try {
-    // First delete all club associations
-    await prisma.clubPlayer.deleteMany({
-      where: { playerId: id },
-    });
-    // Then delete the player
+    if (userId) {
+      // Roster-scoped delete (Frank 2026-12-08): removing from the player
+      // database drops them from THIS club's roster only - other clubs' rows
+      // are other clubs' business. The player record itself goes only when
+      // no other database (roster) still has them.
+      await prisma.clubPlayer.deleteMany({ where: { playerId: id, userId } });
+      const remaining = await prisma.clubPlayer.count({ where: { playerId: id } });
+      if (remaining > 0) {
+        return {
+          success: true,
+          message: `off your roster - still in ${remaining} other roster${remaining === 1 ? "" : "s"}, so the player record stays`,
+        };
+      }
+    } else {
+      // no club context (signed out / legacy callers): the full delete
+      await prisma.clubPlayer.deleteMany({ where: { playerId: id } });
+    }
     await prisma.player.delete({
       where: { id },
     });

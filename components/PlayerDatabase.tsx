@@ -234,7 +234,7 @@ export default function PlayerDatabase({
   };
 
   const handleDelete = async (player: Player) => {
-    if (!confirm(`Delete ${player.name} from the database? (all rosters)`)) return;
+    if (!confirm(`Remove ${player.name} from this club's roster?\n(they are deleted entirely only if no other club still has them)`)) return;
     
     try {
       // Removing from the database also drops them from the event pool + standings

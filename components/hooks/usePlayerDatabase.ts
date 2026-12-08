@@ -16,7 +16,7 @@ export interface PlayerDatabaseActions {
   loadPlayersFromDatabase: (userId?: string) => Promise<void>;
   addNewPlayer: (formData: FormData, userId?: string) => Promise<void>;
   updateExistingPlayer: (id: string, updates: Partial<Player>) => Promise<void>;
-  deleteExistingPlayer: (id: string) => Promise<{ success: boolean; error?: string } | void>;
+  deleteExistingPlayer: (id: string, userId?: string) => Promise<{ success: boolean; error?: string; message?: string } | void>;
   fetchDuprForPlayer: (playerId: string) => Promise<{ player: Player | null; error: string | null }>;
   resetPlayers: () => void;
   setAllPlayers: (players: Player[]) => void;    // ← ADD — replaces roster on session load
@@ -134,8 +134,8 @@ export function usePlayerDatabase(
     }
   }, []);
 
-  const deleteExistingPlayer = useCallback(async (id: string) => {
-    const result = await deletePlayer(id);
+  const deleteExistingPlayer = useCallback(async (id: string, userId?: string) => {
+    const result = await deletePlayer(id, userId);
     if (result.success) {
       setAllPlayers(prev => prev.filter(p => p.id !== id));
       setEventPool(prev => prev.filter(p => p.id !== id));

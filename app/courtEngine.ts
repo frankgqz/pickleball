@@ -152,7 +152,7 @@ export function whyLine(lockedWaitMin: number, teamA: CourtPlayer[], teamB: Cour
   const avg = (t: CourtPlayer[]) => t.reduce((s, p) => s + p.dupr, 0) / t.length
   const a = avg(teamA), b = avg(teamB)
   const f = (v: number) => (Math.round(v * 10) / 10).toFixed(1)
-  return `${Math.round(lockedWaitMin)}m · ${f(a)}\u2248${f(b)} · \u0394${f(Math.abs(a - b))}`
+  return `waited ${Math.round(lockedWaitMin)}m · teams ${f(a)} vs ${f(b)} · level gap ${f(Math.abs(a - b))}`
 }
 
 export function pickCourt(

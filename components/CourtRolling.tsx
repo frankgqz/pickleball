@@ -202,7 +202,7 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessi
                 <span />
                 <div className="col-start-2 flex items-center gap-2 mt-1.5">
                   <span className="text-xs text-subtext flex-1 truncate">
-                    {whyLine(waitMin, teamA, teamB)} · built on {nameOf(locked.id)}
+                    built on {nameOf(locked.id)}, {whyLine(waitMin, teamA, teamB)}
                     {forced ? " · only 1 pairing — send it" : thin ? ` · thin pool — ${sug.available} choosing` : ""}
                   </span>
                   <button onClick={() => {

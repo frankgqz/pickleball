@@ -40,6 +40,7 @@ function derivation(
   lines.push(`dupr: ${row.dupr} × ${coef(cfg.courtDuprScore)} = ${s(why.level)}`);
   lines.push(`sits missed games: ${row.cycles} × ${coef(cycleRate)} = ${s(why.absence)}`);
   lines.push(`join credit: pool avg + bonus ${f(cfg.courtJoinBonus ?? 0)} = ${s(why.offset)}`);
+  lines.push(`total = ${s(row.score)}`);
   lines.push(`the zero (the next player's score): ${s(-topScore)}`);
   lines.push(`────────────────────────────────`);
   lines.push(`gap = ${s(row.score - topScore)}`);
@@ -49,6 +50,7 @@ function derivation(
     lines.push(`fit adds (the DUPR pull):`);
     lines.push(`dupr matching (vs the forming court): |${row.dupr} − ${avg.toFixed(2)}| × ${coef(cfg.courtDuprClose)} = ${s(fitWhy.close)}`);
     lines.push(`dedupe: ${faces} × ${coef(cfg.courtDupLast)} = ${s(fitWhy.dupLast)}`);
+    lines.push(`fit total = ${s(row.fit ?? 0)}`);
     if (topFit !== null) lines.push(`the zero (the best fit): ${s(-topFit)}`);
     lines.push(`────────────────────────────────`);
     lines.push(`fit gap = ${s((row.fit ?? 0) - (topFit ?? 0))}`);

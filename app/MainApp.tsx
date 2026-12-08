@@ -575,6 +575,7 @@ export default function Page() {
           <div className="absolute right-0 top-1/2 -translate-y-1/2"><ThemeToggle /></div>
         </div>
         <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-1">
           <a
             href="https://gqz.app"
             onClick={(e) => { if (!confirm("Are you sure you want to leave this page?")) e.preventDefault(); }}
@@ -583,6 +584,15 @@ export default function Page() {
           >
             🏠
           </a>
+          {/* the FAQ lives behind a ? type button next to home (Frank 2026-12-08) */}
+          <a
+            href="/faq"
+            className="text-lg px-2 py-1 rounded-md hover:opacity-80 transition-opacity font-bold"
+            aria-label="FAQ"
+          >
+            ?
+          </a>
+          </div>
           <AuthHeader session={session} />
         </div>
       </header>
@@ -596,7 +606,7 @@ export default function Page() {
             userId={session?.user?.id}  // ← Add this
             eventPool={eventPool}
             onAddPlayer={(formData) => addNewPlayer(formData, session?.user?.id)}
-            onDeletePlayer={deleteExistingPlayer}
+            onDeletePlayer={(id) => deleteExistingPlayer(id, userId)}
             onRemoveFromClubRoster={(playerId) => removeClubPlayer(session!.user.id, playerId)}  // <-- Add this
             onFetchDupr={fetchDuprForPlayer}
             onUpdatePlayer={updateExistingPlayer}
