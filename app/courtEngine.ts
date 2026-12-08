@@ -141,9 +141,28 @@ export function standingScore(
 
 /** the default team split of a picked four: sorted 1-4 by rating,
  *  1+4 vs 2+3 (Frank) — players swap freely after. */
-export function splitTeams(four: CourtPlayer[]): [CourtPlayer[], CourtPlayer[]] {
+export function splitTeams(four: CourtPlayer[], anchorId?: string): [CourtPlayer[], CourtPlayer[]] {
   const s = [...four].sort((a, b) => b.dupr - a.dupr)
-  return [[s[0], s[3]], [s[1], s[2]]]
+  const teams: [CourtPlayer[], CourtPlayer[]] = [[s[0], s[3]], [s[1], s[2]]]
+  // the built-on person leads the card: top-left = team A's first slot
+  // (Frank 2026-12-08: "it's not always now"). Position-preserving - the
+  // anchor trades places with whoever holds the slot.
+  if (anchorId) {
+    const inA = teams[0].findIndex((p) => p.id === anchorId)
+    if (inA === 1) {
+      const tmp = teams[0][0]
+      teams[0][0] = teams[0][1]
+      teams[0][1] = tmp
+    } else if (inA === -1) {
+      const j = teams[1].findIndex((p) => p.id === anchorId)
+      if (j >= 0) {
+        const displaced = teams[0][0]
+        teams[0][0] = teams[1][j]
+        teams[1][j] = displaced
+      }
+    }
+  }
+  return teams
 }
 
 /** the compact why-line: `14m · 3.8≈3.9 · Δ0.2` (wait · the two team

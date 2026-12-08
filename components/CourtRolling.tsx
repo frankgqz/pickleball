@@ -138,7 +138,8 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessi
                     <input type="number" value={s1} onChange={(e) => setScore(court + "-1", e.target.value)} placeholder="0"
                       className="w-11 shrink-0 h-8 px-1 text-center text-sm rounded-lg border-2 team-1 bg-muted-bg text-text no-spin" />
                   </div>
-                  <span />
+                  {/* where vs sat, the game timer now runs (Frank 2026-12-08) */}
+                  <span className="self-center mt-1 -ml-1 text-[11px] text-subtext leading-none relative z-10">{elapsed}m</span>
                   <div className="flex items-center gap-1 min-w-0">
                     <div className="flex items-center gap-1 flex-1 min-w-0">
                       {teamB.map((x) => (
@@ -152,7 +153,6 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessi
                   {/* the actions float dead center over the 4 names (Frank:
                   "doesn't take up a row... like floating over") */}
                   <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 flex items-center gap-1.5">
-                    <span className="text-[10px] text-subtext">{elapsed}m</span>
                     <button
                       onClick={() => onSubmit(court, teamA.map((x) => x.id), teamB.map((x) => x.id), parseInt(s1) || 0, parseInt(s2) || 0, elapsed)}
                       disabled={s1 === "" || s2 === "" || !!sessionEnded}
@@ -194,7 +194,7 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessi
               )
             }
 
-            const [teamA, teamB] = splitTeams(sug.four)
+            const [teamA, teamB] = splitTeams(sug.four, sug.steps[0][0].id)
             const forced = sug.available === 4
             const thin = sug.available < 6
             return (
@@ -209,7 +209,9 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessi
                     className={"flex-1 min-w-0 h-8 truncate flex items-center rounded-lg px-2 border-2 team-1 bg-muted-bg text-text text-sm font-medium cursor-pointer" + (swapSel?.id === x.id ? " ring-2 ring-accent" : "")}>{nameOf(x.id)}</span>
                   ))}
                 </div>
-                <span />
+                {/* the vs slot (the by-round card language): "vs" before the
+                game, the game timer in this same spot once it starts */}
+                <span className="self-center mt-1 -ml-1 text-[11px] text-subtext leading-none relative z-10">vs</span>
                 <div className="flex items-center gap-1 min-w-0">
                   {teamB.map((x) => (
                     <span key={x.id} onClick={() => onSwapClick(null, x.id)} title="click to select - click another to swap"

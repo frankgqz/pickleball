@@ -410,7 +410,7 @@ export default function Page() {
     // with the card's chip swap is then visible and real.
     const four = ids.map((id) => courtQueue.players[id]).filter(Boolean);
     const ordered = four.length === 4
-      ? (() => { const [ta, tb] = splitTeams(four as any); return [...ta.map((x: any) => x.id), ...tb.map((x: any) => x.id)]; })()
+      ? (() => { const [ta, tb] = splitTeams(four as any, ids[0]); return [...ta.map((x: any) => x.id), ...tb.map((x: any) => x.id)]; })()
       : ids;
     setCourtQueue((q) => claimCourt(q, court, ordered, Date.now()));
   }, [courtQueue]);
