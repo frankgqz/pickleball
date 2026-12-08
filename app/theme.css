@@ -289,3 +289,110 @@ body {
   --theme-radius-card: 16px;
   --theme-radius-input: 8px;
 }
+
+/* The late-arrival layer (2026-12-08): these vars landed ONLY in the
+   provider's post-hydration effect - so the page painted in the fallback
+   font with no button/shadow/typography vars, then reflowed into the theme
+   = the load flicker Frank saw (3 full-page repaints, verified by frame
+   diff). theme.css carries them at paint now; the provider's writes are
+   identical no-ops. Derived exactly as make() in theme.ts. */
+
+[data-theme='wood'] {
+  --theme-font-family: "Fredericka the Great", Georgia, serif;
+  --theme-font-family-heading: "Fredericka the Great", Georgia, serif;
+  --theme-font-weight-body: 400;
+  --theme-font-weight-heading: 700;
+  --theme-font-size-base: 16px;
+  --theme-font-size-heading: 32px;
+  --theme-heading-tracking: -0.02em;
+  --theme-body-tracking: 0;
+  --theme-radius-pill: 9999px;
+  --theme-glow: radial-gradient(circle, color-mix(in srgb, var(--theme-sparkle) 14%, transparent) 0%, transparent 70%);
+  --theme-btn-start: var(--theme-accent);
+  --theme-btn-end: var(--theme-accent-2);
+  --theme-btn-shadow: color-mix(in srgb, var(--theme-accent) 28%, transparent);
+  --theme-btn-shadow-pressed: color-mix(in srgb, var(--theme-accent-2) 18%, transparent);
+  --theme-shadow-card: 0 4px 12px rgba(0,0,0,0.4);
+  --theme-shadow-modal: 0 12px 32px rgba(0,0,0,0.5);
+  --theme-shadow-dropdown: 0 8px 24px rgba(0,0,0,0.45);
+}
+
+[data-theme='night'] {
+  --theme-font-family: "JetBrains Mono", var(--font-geist-mono, ui-monospace), monospace;
+  --theme-font-family-heading: "JetBrains Mono", var(--font-geist-mono, ui-monospace), monospace;
+  --theme-font-weight-body: 400;
+  --theme-font-weight-heading: 700;
+  --theme-font-size-base: 16px;
+  --theme-font-size-heading: 32px;
+  --theme-heading-tracking: -0.02em;
+  --theme-body-tracking: 0;
+  --theme-radius-pill: 9999px;
+  --theme-glow: radial-gradient(circle, color-mix(in srgb, var(--theme-sparkle) 14%, transparent) 0%, transparent 70%);
+  --theme-btn-start: var(--theme-accent);
+  --theme-btn-end: var(--theme-accent-2);
+  --theme-btn-shadow: color-mix(in srgb, var(--theme-accent) 28%, transparent);
+  --theme-btn-shadow-pressed: color-mix(in srgb, var(--theme-accent-2) 18%, transparent);
+  --theme-shadow-card: 0 4px 12px rgba(0,0,0,0.6);
+  --theme-shadow-modal: 0 12px 32px rgba(0,0,0,0.7);
+  --theme-shadow-dropdown: 0 8px 24px rgba(0,0,0,0.65);
+}
+
+[data-theme='bubble'] {
+  --theme-font-family: "Shantell Sans", ui-rounded, cursive;
+  --theme-font-family-heading: "Shantell Sans", ui-rounded, cursive;
+  --theme-font-weight-body: 400;
+  --theme-font-weight-heading: 700;
+  --theme-font-size-base: 16px;
+  --theme-font-size-heading: 32px;
+  --theme-heading-tracking: -0.02em;
+  --theme-body-tracking: 0;
+  --theme-radius-pill: 9999px;
+  --theme-glow: radial-gradient(circle, color-mix(in srgb, var(--theme-sparkle) 14%, transparent) 0%, transparent 70%);
+  --theme-btn-start: var(--theme-accent);
+  --theme-btn-end: var(--theme-accent-2);
+  --theme-btn-shadow: color-mix(in srgb, var(--theme-accent) 28%, transparent);
+  --theme-btn-shadow-pressed: color-mix(in srgb, var(--theme-accent-2) 18%, transparent);
+  --theme-shadow-card: 0 4px 12px rgba(0,0,0,0.12);
+  --theme-shadow-modal: 0 12px 32px rgba(0,0,0,0.22);
+  --theme-shadow-dropdown: 0 8px 24px rgba(0,0,0,0.17);
+}
+
+[data-theme='onsen'] {
+  --theme-font-family: "Bellota", ui-rounded, sans-serif;
+  --theme-font-family-heading: "Bellota", ui-rounded, sans-serif;
+  --theme-font-weight-body: 400;
+  --theme-font-weight-heading: 700;
+  --theme-font-size-base: 16px;
+  --theme-font-size-heading: 32px;
+  --theme-heading-tracking: -0.02em;
+  --theme-body-tracking: 0;
+  --theme-radius-pill: 9999px;
+  --theme-glow: radial-gradient(circle, color-mix(in srgb, var(--theme-sparkle) 14%, transparent) 0%, transparent 70%);
+  --theme-btn-start: var(--theme-accent);
+  --theme-btn-end: var(--theme-accent-2);
+  --theme-btn-shadow: color-mix(in srgb, var(--theme-accent) 28%, transparent);
+  --theme-btn-shadow-pressed: color-mix(in srgb, var(--theme-accent-2) 18%, transparent);
+  --theme-shadow-card: 0 4px 12px rgba(0,0,0,0.12);
+  --theme-shadow-modal: 0 12px 32px rgba(0,0,0,0.22);
+  --theme-shadow-dropdown: 0 8px 24px rgba(0,0,0,0.17);
+}
+
+[data-theme='onigiri'] {
+  --theme-font-family: "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+  --theme-font-family-heading: "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+  --theme-font-weight-body: 400;
+  --theme-font-weight-heading: 700;
+  --theme-font-size-base: 16px;
+  --theme-font-size-heading: 32px;
+  --theme-heading-tracking: -0.02em;
+  --theme-body-tracking: 0;
+  --theme-radius-pill: 9999px;
+  --theme-glow: radial-gradient(circle, color-mix(in srgb, var(--theme-sparkle) 14%, transparent) 0%, transparent 70%);
+  --theme-btn-start: var(--theme-accent);
+  --theme-btn-end: var(--theme-accent-2);
+  --theme-btn-shadow: color-mix(in srgb, var(--theme-accent) 28%, transparent);
+  --theme-btn-shadow-pressed: color-mix(in srgb, var(--theme-accent-2) 18%, transparent);
+  --theme-shadow-card: 0 4px 12px rgba(0,0,0,0.08);
+  --theme-shadow-modal: 0 12px 32px rgba(0,0,0,0.18);
+  --theme-shadow-dropdown: 0 8px 24px rgba(0,0,0,0.13);
+}
