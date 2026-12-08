@@ -20,6 +20,7 @@ type Props = {
   cfg: CourtConfig
   venueCap: number
   strip?: PairingEntry[]
+  sessionEnded?: boolean
   onClaim: (court: number, ids: string[]) => void
   onUndoClaim?: (court: number) => void
   onSubmit: (court: number, team1: string[], team2: string[], s1: number, s2: number, durationMin: number) => void
@@ -35,7 +36,7 @@ function usePairingCapture(key: string, seen: PairingSeen[], onPairingsSeen?: (s
   }, [key]);
 }
 
-export default function CourtRolling({ queue, names, cfg, venueCap, strip, onClaim, onUndoClaim, onSubmit, onPairingsSeen }: Props) {
+export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessionEnded, onClaim, onUndoClaim, onSubmit, onPairingsSeen }: Props) {
   const [scores, setScores] = useState<Record<string, string>>({})
   const now = Date.now()
   const claimed = queue.onCourt
@@ -158,7 +159,8 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, onCla
                     )}
                     <button
                       onClick={() => onSubmit(court, teamA.map((x) => x.id), teamB.map((x) => x.id), parseInt(s1) || 0, parseInt(s2) || 0, elapsed)}
-                      disabled={s1 === "" || s2 === ""}
+                      disabled={s1 === "" || s2 === "" || !!sessionEnded}
+                      title={sessionEnded ? "Session ended \u2014 start a new one to play on" : undefined}
                       className="role-primary px-4 h-7 text-xs font-semibold shrink-0 disabled:opacity-45"
                     >submit</button>
                   </div>
@@ -213,7 +215,9 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, onCla
                       return next;
                     });
                     onClaim(court, sug.four.map((x) => x.id));
-                  }} className="role-primary px-4 h-7 text-xs font-semibold shrink-0">we're on</button>
+                  }} disabled={!!sessionEnded}
+                  title={sessionEnded ? "Session ended \u2014 start a new one to play on" : undefined}
+                  className="role-primary px-4 h-7 text-xs font-semibold shrink-0 disabled:opacity-45">we're on</button>
                 </div>
               </div>
             )

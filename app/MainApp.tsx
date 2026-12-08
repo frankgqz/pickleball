@@ -555,7 +555,14 @@ export default function Page() {
 // <p className="text-sm">Tournament Management & Round Robin Scheduling</p>
 
   return (
-    <div className="min-h-screen p-4 md:p-8">
+    <div
+      className="min-h-screen p-4 md:p-8"
+      // THE HOLD (Frank's pick C, 2026-12-08): the app area holds its shape
+      // and fades in ONCE the data lands - one calm reveal instead of the
+      // panels visibly settling. The markup stays in the HTML (opacity, not
+      // display) so search + screen readers keep the content.
+      style={{ opacity: loading ? 0 : 1, transition: "opacity 240ms ease" }}
+    >
       <header className="mb-6 px-2 max-w-6xl mx-auto">
         <div className="relative flex items-center justify-center mb-4">
           <div className="text-2xl md:text-3xl font-bold">{"🏓"} Pickleball</div>
@@ -609,6 +616,7 @@ export default function Page() {
 
         {config.format === "COURT" ? (
           <CourtRolling
+            sessionEnded={sessionEnded}
             queue={courtQueue}
             names={names}
             cfg={courtCfg}
@@ -659,10 +667,11 @@ export default function Page() {
             names={names}
             sessionEnded={sessionEnded}
             onEndSession={async () => {
-              if (dbSessionId) {
-                await endSession(dbSessionId);
-                setSessionEnded(true);
-              }
+              // always mark ended locally (the button used to do NOTHING
+              // without a DB session - Frank 2026-12-08); persist when one
+              // exists (the by-court flow creates it on the first submit)
+              if (dbSessionId) await endSession(dbSessionId);
+              setSessionEnded(true);
             }}
           />
         ) : (

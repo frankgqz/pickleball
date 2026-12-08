@@ -1,8 +1,25 @@
 export const dynamic = 'force-dynamic';
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+// The theme's five families SELF-HOSTED (Frank 2026-12-08: "keep the crayon
+// in the room"): next/font downloads them at build and preloads them, so
+// the page paints in the real lettering - no external stylesheet, no
+// swap reflow. display:block = if a face is somehow slow, the text waits
+// rather than jumping. Family names match theme.ts's stacks unchanged.
+import {
+  Bellota,
+  Fredericka_the_Great,
+  JetBrains_Mono,
+  Shantell_Sans,
+  Source_Sans_3,
+} from "next/font/google";
+
+const bellota = Bellota({ weight: ["300", "400", "700"], subsets: ["latin"], display: "block", variable: "--font-bellota" });
+const fredericka = Fredericka_the_Great({ weight: "400", subsets: ["latin"], display: "block", variable: "--font-fredericka" });
+const jetbrains = JetBrains_Mono({ weight: ["400", "500", "700"], subsets: ["latin"], display: "block", variable: "--font-jetbrains" });
+const shantell = Shantell_Sans({ subsets: ["latin"], display: "block", variable: "--font-shantell" });
+const sourceSans = Source_Sans_3({ subsets: ["latin"], display: "block", variable: "--font-sourcesans3" });
 import Providers from "./Providers";  // ADD THIS
-import { googleFontsUrl } from "./theme"; // the theme owns the font URL
 import { cookies } from "next/headers";
 //import '@gqz/theme/theme.css'
 import "./globals.css";
@@ -73,13 +90,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${bellota.variable} ${fredericka.variable} ${jetbrains.variable} ${shantell.variable} ${sourceSans.variable} h-full antialiased`}
     >
       <head>
-        {/* theme fonts as real links — Turbopack strips external @import from bundled CSS */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href={googleFontsUrl} rel="stylesheet" />
+        {/* theme fonts self-host via next/font (preloaded) - the external
+            stylesheet retired with the font-in-the-box change */}
         <Script id="theme-init" strategy="beforeInteractive">
           {`(function(){
             var m = document.cookie.match(/(?:^|;\\s*)gqz-theme=([^;]+)/);
