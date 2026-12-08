@@ -20,6 +20,7 @@ import { signIn, signOut } from "next-auth/react";
 import { AuthHeader } from "@/components/AuthHeader";
 import { ThemeToggle } from './ThemeToggle'
 import { FeedbackForm } from '@/components/FeedbackForm'
+import SessionsPanel from '@/components/SessionsPanel'
 import { loadSession, removeClubPlayer, getSessionList, endSession, deleteSession, getPlayersByIds, updateSession } from "@/app/actions";
  
 // Hooks
@@ -662,6 +663,25 @@ export default function Page() {
         />
 
         {config.format === "COURT" ? (
+          <>
+          <SessionsPanel
+            userId={session?.user?.id}
+            currentDbSessionId={dbSessionId}
+            sessionEnded={sessionEnded}
+            refreshKey={sessionRefreshKey}
+            onLoadSession={handleLoadSession}
+            onContinueSession={handleContinueSession}
+            onEndSession={async (id) => { await endSession(id); setSessionEnded(true); }}
+            onDeleteSession={async (id) => {
+              await deleteSession(id);
+              setCurrentSession({ sessionId: Date.now().toString(), startDate: new Date().toISOString() });
+              setDbSessionId(undefined);
+              setRoundHistory([]);
+              setRoundState({ active: false, format: PICK_PARTNER_FORMAT, matches: [], submitted: false });
+              setEventPool([]);
+              setStandings([]);
+            }}
+          />
           <GameLog
             roundHistory={roundHistory}
             names={names}
@@ -674,6 +694,7 @@ export default function Page() {
               setSessionEnded(true);
             }}
           />
+          </>
         ) : (
         <RoundHistoryPanel
           roundHistory={roundHistory}
