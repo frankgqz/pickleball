@@ -40,6 +40,8 @@ function usePairingCapture(key: string, seen: PairingSeen[], onPairingsSeen?: (s
 
 export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessionEnded, onClaim, onUndoClaim, onSubmit, onPairingsSeen, swapSel, onSwapClick }: Props) {
   const [scores, setScores] = useState<Record<string, string>>({})
+  // undo asks once (Frank 2026-12-08): the lane shows a confirm button
+  const [undoArm, setUndoArm] = useState<number | null>(null)
   const now = Date.now()
   const claimed = queue.onCourt
 
@@ -105,7 +107,7 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessi
           let people rest — {notSitting} in play, need 4+ choosing for a game
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
           {Array.from({ length: courtCount }, (_, i) => i + 1).map((court) => {
             const claim = claimed[court]
             const sug = suggestions[court]
@@ -118,8 +120,8 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessi
               const elapsed = Math.max(1, Math.round((now - claim.startedAt) / 60000))
               const setScore = (k: string, v: string) => setScores((prev) => ({ ...prev, [k]: v }))
               return (
-                // the by-round panel shape (Frank 2026-11-25): court# in the
-                // gutter, the two team rows, one bottom row for the action
+                // 2 rows + the middle lane (Frank 2026-12-08): the action
+                // button sits dead center of the 4 names; undo confirms
                 <div key={court} className="border-2 border-line rounded-lg p-2.5 grid grid-cols-[0.9rem_minmax(0,1fr)] gap-x-0.5">
                   <span className="self-start pt-2.5 text-[11px] text-subtext leading-none">{court}</span>
                   <div className="flex items-center gap-1 min-w-0">
@@ -132,8 +134,42 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessi
                     <input type="number" value={s1} onChange={(e) => setScore(court + "-1", e.target.value)} placeholder="0"
                       className="w-11 shrink-0 h-8 px-1 text-center text-sm rounded-lg border-2 team-1 bg-muted-bg text-text no-spin" />
                   </div>
-                  <span className="self-center mt-1 -ml-1 text-[11px] text-subtext leading-none">vs</span>
-                  <div className="flex items-center gap-1 mt-1 min-w-0">
+                  <span />
+                  <div className="col-start-2 flex items-center gap-2 my-1">
+                    <span className="flex-1 text-[11px] text-subtext">{elapsed}m</span>
+                    <div className="flex items-center justify-center gap-1.5">
+                      <button
+                        onClick={() => onSubmit(court, teamA.map((x) => x.id), teamB.map((x) => x.id), parseInt(s1) || 0, parseInt(s2) || 0, elapsed)}
+                        disabled={s1 === "" || s2 === "" || !!sessionEnded}
+                        title={sessionEnded ? "Session ended \u2014 start a new one to play on" : undefined}
+                        className="role-primary px-4 h-7 text-xs font-semibold shrink-0 disabled:opacity-45"
+                      >submit</button>
+                      {onUndoClaim && (undoArm === court ? (
+                        <>
+                          <button
+                            onClick={() => {
+                              setUndoArm(null);
+                              setScores((prev) => {
+                                const next = { ...prev };
+                                delete next[court + "-1"];
+                                delete next[court + "-2"];
+                                return next;
+                              });
+                              onUndoClaim(court);
+                            }}
+                            title="the four go back to the waiting ladder - nothing was recorded"
+                            className="role-danger px-3 h-7 text-xs font-semibold shrink-0"
+                          >confirm undo</button>
+                          <button onClick={() => setUndoArm(null)} className="role-quiet px-2 h-7 text-xs shrink-0">{"\u2715"}</button>
+                        </>
+                      ) : (
+                        <button onClick={() => setUndoArm(court)} className="role-quiet px-3 h-7 text-xs font-semibold shrink-0">undo</button>
+                      ))}
+                    </div>
+                    <span className="flex-1" />
+                  </div>
+                  <span />
+                  <div className="flex items-center gap-1 min-w-0">
                     <div className="flex items-center gap-1 flex-1 min-w-0">
                       {teamB.map((x) => (
                         <span key={x.id} onClick={() => onSwapClick(court, x.id)} title="click to select - click another to swap"
@@ -142,31 +178,6 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessi
                     </div>
                     <input type="number" value={s2} onChange={(e) => setScore(court + "-2", e.target.value)} placeholder="0"
                       className="w-11 shrink-0 h-8 px-1 text-center text-sm rounded-lg border-2 team-2 bg-muted-bg text-text no-spin" />
-                  </div>
-                  <span />
-                  <div className="col-start-2 flex items-center gap-2 mt-1.5">
-                    <span className="text-xs text-subtext flex-1 truncate">{whyLine(elapsed, teamA, teamB)}</span>
-                    {onUndoClaim && (
-                      <button
-                        onClick={() => {
-                          setScores((prev) => {
-                            const next = { ...prev };
-                            delete next[court + "-1"];
-                            delete next[court + "-2"];
-                            return next;
-                          });
-                          onUndoClaim(court);
-                        }}
-                        title="the four go back to the waiting ladder - nothing was recorded"
-                        className="role-quiet px-3 h-7 text-xs font-semibold shrink-0"
-                      >undo</button>
-                    )}
-                    <button
-                      onClick={() => onSubmit(court, teamA.map((x) => x.id), teamB.map((x) => x.id), parseInt(s1) || 0, parseInt(s2) || 0, elapsed)}
-                      disabled={s1 === "" || s2 === "" || !!sessionEnded}
-                      title={sessionEnded ? "Session ended \u2014 start a new one to play on" : undefined}
-                      className="role-primary px-4 h-7 text-xs font-semibold shrink-0 disabled:opacity-45"
-                    >submit</button>
                   </div>
                 </div>
               )
@@ -185,8 +196,9 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessi
             const forced = sug.available === 4
             const thin = sug.available < 6
             return (
-              // the by-round panel shape (Frank 2026-11-25): court# in the
-              // gutter, the two team rows, one bottom row = whyLine + we're on
+              // 2 rows + the middle lane: "we're on" dead center (the "built
+              // on" line is gone); the thin-pool warning is the lane's only
+              // rider - the one third-row survivor Frank kept
               <div key={court}
                 className={"rounded-lg p-2.5 border-2 grid grid-cols-[0.9rem_minmax(0,1fr)] gap-x-0.5 " + (forced ? "border-line bg-panel opacity-70" : "border-line bg-muted-bg")}>
                 <span className="self-start pt-2.5 text-[11px] text-subtext leading-none">{court}</span>
@@ -196,19 +208,9 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessi
                     className={"flex-1 min-w-0 h-8 truncate flex items-center rounded-lg px-2 border-2 team-1 bg-muted-bg text-text text-sm font-medium cursor-pointer" + (swapSel?.id === x.id ? " ring-2 ring-accent" : "")}>{nameOf(x.id)}</span>
                   ))}
                 </div>
-                <span className="self-center mt-1 -ml-1 text-[11px] text-subtext leading-none">vs</span>
-                <div className="flex items-center gap-1 mt-1 min-w-0">
-                  {teamB.map((x) => (
-                    <span key={x.id} onClick={() => onSwapClick(null, x.id)} title="click to select - click another to swap"
-                    className={"flex-1 min-w-0 h-8 truncate flex items-center rounded-lg px-2 border-2 team-2 bg-muted-bg text-text text-sm font-medium cursor-pointer" + (swapSel?.id === x.id ? " ring-2 ring-accent" : "")}>{nameOf(x.id)}</span>
-                  ))}
-                </div>
                 <span />
-                <div className="col-start-2 flex items-center gap-2 mt-1.5">
-                  <span className="text-xs text-subtext flex-1 truncate">
-                    built on {nameOf(sug.steps[0][0].id)}
-                    {forced ? " · only 1 pairing — send it" : thin ? ` · thin pool — ${sug.available} choosing` : ""}
-                  </span>
+                <div className="col-start-2 flex items-center gap-2 my-1">
+                  <span className="flex-1" />
                   <button onClick={() => {
                     // a fresh claim starts with empty score cells (Frank:
                     // the previous game's scores lingered in them)
@@ -222,6 +224,14 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessi
                   }} disabled={!!sessionEnded}
                   title={sessionEnded ? "Session ended \u2014 start a new one to play on" : undefined}
                   className="role-primary px-4 h-7 text-xs font-semibold shrink-0 disabled:opacity-45">we're on</button>
+                  <span className="flex-1 text-[11px] text-subtext truncate">{forced ? "only 1 pairing \u2014 send it" : thin ? `thin pool \u2014 ${sug.available} choosing` : ""}</span>
+                </div>
+                <span />
+                <div className="flex items-center gap-1 min-w-0">
+                  {teamB.map((x) => (
+                    <span key={x.id} onClick={() => onSwapClick(null, x.id)} title="click to select - click another to swap"
+                    className={"flex-1 min-w-0 h-8 truncate flex items-center rounded-lg px-2 border-2 team-2 bg-muted-bg text-text text-sm font-medium cursor-pointer" + (swapSel?.id === x.id ? " ring-2 ring-accent" : "")}>{nameOf(x.id)}</span>
+                  ))}
                 </div>
               </div>
             )

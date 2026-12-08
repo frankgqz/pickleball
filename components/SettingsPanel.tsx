@@ -93,6 +93,19 @@ export default function SettingsPanel({ config, updateConfig, onRestartEvent, se
       {/* Options: 3 per row on mobile, up to 4 on desktop */}
       <div className="grid grid-cols-3 md:grid-cols-6 gap-2 mb-2">
         <div className="col-span-1">
+          <label className="text-xs font-medium text-subtext mb-0.5 block">Mode</label>
+          <select
+            value={config.format}
+            onChange={(e) => handleChange("format", e.target.value as TournamentConfig["format"])}
+            className="w-full px-2 py-1 border border-line rounded-md text-xs bg-muted-bg text-text"
+          >
+            <option value="STANDARD">by Round</option>
+            <option value="COURT">by Court</option>
+            <option value="POOL_PLAY" disabled>Pools / Finals (coming soon)</option>
+          </select>
+        </div>
+
+        <div className="col-span-1">
           <label className="text-xs font-medium text-subtext mb-0.5 block">Match Type</label>
           <select
             value={config.matchType || "D"}
@@ -126,19 +139,6 @@ export default function SettingsPanel({ config, updateConfig, onRestartEvent, se
             <option value="1">1</option>
             <option value="3" disabled>3</option>
             <option value="5" disabled>5</option>
-          </select>
-        </div>
-
-        <div className="col-span-1">
-          <label className="text-xs font-medium text-subtext mb-0.5 block">Mode</label>
-          <select
-            value={config.format}
-            onChange={(e) => handleChange("format", e.target.value as TournamentConfig["format"])}
-            className="w-full px-2 py-1 border border-line rounded-md text-xs bg-muted-bg text-text"
-          >
-            <option value="STANDARD">by Round</option>
-            <option value="COURT">by Court</option>
-            <option value="POOL_PLAY" disabled>Pools / Finals (coming soon)</option>
           </select>
         </div>
 
