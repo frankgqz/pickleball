@@ -15,6 +15,8 @@ export type PairingSeen = {
 }
 
 type Props = {
+  swapSel: { court: number | null; id: string } | null;
+  onSwapClick: (court: number | null, id: string) => void;
   queue: QueueState
   names: Record<string, string>
   cfg: CourtConfig
@@ -36,7 +38,7 @@ function usePairingCapture(key: string, seen: PairingSeen[], onPairingsSeen?: (s
   }, [key]);
 }
 
-export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessionEnded, onClaim, onUndoClaim, onSubmit, onPairingsSeen }: Props) {
+export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessionEnded, onClaim, onUndoClaim, onSubmit, onPairingsSeen, swapSel, onSwapClick }: Props) {
   const [scores, setScores] = useState<Record<string, string>>({})
   const now = Date.now()
   const claimed = queue.onCourt
@@ -123,7 +125,8 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessi
                   <div className="flex items-center gap-1 min-w-0">
                     <div className="flex items-center gap-1 flex-1 min-w-0">
                       {teamA.map((x) => (
-                        <span key={x.id} className="flex-1 min-w-0 h-8 truncate flex items-center rounded-lg px-2 border-2 team-1 bg-muted-bg text-text text-sm font-medium">{nameOf(x.id)}</span>
+                        <span key={x.id} onClick={() => onSwapClick(court, x.id)} title="click to select - click another to swap"
+                    className={"flex-1 min-w-0 h-8 truncate flex items-center rounded-lg px-2 border-2 team-1 bg-muted-bg text-text text-sm font-medium cursor-pointer" + (swapSel?.id === x.id ? " ring-2 ring-accent" : "")}>{nameOf(x.id)}</span>
                       ))}
                     </div>
                     <input type="number" value={s1} onChange={(e) => setScore(court + "-1", e.target.value)} placeholder="0"
@@ -133,7 +136,8 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessi
                   <div className="flex items-center gap-1 mt-1 min-w-0">
                     <div className="flex items-center gap-1 flex-1 min-w-0">
                       {teamB.map((x) => (
-                        <span key={x.id} className="flex-1 min-w-0 h-8 truncate flex items-center rounded-lg px-2 border-2 team-2 bg-muted-bg text-text text-sm font-medium">{nameOf(x.id)}</span>
+                        <span key={x.id} onClick={() => onSwapClick(court, x.id)} title="click to select - click another to swap"
+                    className={"flex-1 min-w-0 h-8 truncate flex items-center rounded-lg px-2 border-2 team-2 bg-muted-bg text-text text-sm font-medium cursor-pointer" + (swapSel?.id === x.id ? " ring-2 ring-accent" : "")}>{nameOf(x.id)}</span>
                       ))}
                     </div>
                     <input type="number" value={s2} onChange={(e) => setScore(court + "-2", e.target.value)} placeholder="0"
@@ -178,8 +182,6 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessi
             }
 
             const [teamA, teamB] = splitTeams(sug.four)
-            const locked = sug.four.find((p) => p.id === sug.steps[0][0].id)!
-            const waitMin = (now - locked.waitSince) / 60000
             const forced = sug.available === 4
             const thin = sug.available < 6
             return (
@@ -190,19 +192,21 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessi
                 <span className="self-start pt-2.5 text-[11px] text-subtext leading-none">{court}</span>
                 <div className="flex items-center gap-1 min-w-0">
                   {teamA.map((x) => (
-                    <span key={x.id} className="flex-1 min-w-0 h-8 truncate flex items-center rounded-lg px-2 border-2 team-1 bg-muted-bg text-text text-sm font-medium">{nameOf(x.id)}</span>
+                    <span key={x.id} onClick={() => onSwapClick(null, x.id)} title="click to select - click another to swap"
+                    className={"flex-1 min-w-0 h-8 truncate flex items-center rounded-lg px-2 border-2 team-1 bg-muted-bg text-text text-sm font-medium cursor-pointer" + (swapSel?.id === x.id ? " ring-2 ring-accent" : "")}>{nameOf(x.id)}</span>
                   ))}
                 </div>
                 <span className="self-center mt-1 -ml-1 text-[11px] text-subtext leading-none">vs</span>
                 <div className="flex items-center gap-1 mt-1 min-w-0">
                   {teamB.map((x) => (
-                    <span key={x.id} className="flex-1 min-w-0 h-8 truncate flex items-center rounded-lg px-2 border-2 team-2 bg-muted-bg text-text text-sm font-medium">{nameOf(x.id)}</span>
+                    <span key={x.id} onClick={() => onSwapClick(null, x.id)} title="click to select - click another to swap"
+                    className={"flex-1 min-w-0 h-8 truncate flex items-center rounded-lg px-2 border-2 team-2 bg-muted-bg text-text text-sm font-medium cursor-pointer" + (swapSel?.id === x.id ? " ring-2 ring-accent" : "")}>{nameOf(x.id)}</span>
                   ))}
                 </div>
                 <span />
                 <div className="col-start-2 flex items-center gap-2 mt-1.5">
                   <span className="text-xs text-subtext flex-1 truncate">
-                    built on {nameOf(locked.id)}, {whyLine(waitMin, teamA, teamB)}
+                    built on {nameOf(sug.steps[0][0].id)}
                     {forced ? " · only 1 pairing — send it" : thin ? ` · thin pool — ${sug.available} choosing` : ""}
                   </span>
                   <button onClick={() => {

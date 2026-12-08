@@ -48,21 +48,38 @@ export default function FaqPage() {
       />
       <section className="space-y-3 max-w-3xl">
         <h1 className="text-2xl md:text-3xl font-bold">
-          Pickleball Court Queue - questions
+          Pickleball court queue for club sessions
         </h1>
         <p className="text-sm text-subtext leading-relaxed">
-          The short answers to what people ask about the app. The
-          longer version of anything is usually one click inside the app
-          itself - every score explains its own maths.
+          A free, no-account tool for running social pickleball. Add the day&apos;s
+          players to the pool and the app works out who steps onto which court next
+          - and shows the reasoning behind every pick. Built for club mornings and
+          casual round-robins: fair rotation, balanced games, and scores entered the
+          moment a game ends.
         </p>
 
         <div className="space-y-3 pt-4">
+          <h2 className="text-lg font-semibold">Questions</h2>
+          <p className="text-sm text-subtext leading-relaxed">
+            How the queue works, phones, and what free means:
+          </p>
           {FAQ.map(({ q, a }) => (
             <div key={q} className="space-y-1">
               <h2 className="text-lg font-semibold">{q}</h2>
               <p className="text-sm text-subtext leading-relaxed">{a}</p>
             </div>
           ))}
+        </div>
+
+        <div className="space-y-3 pt-4">
+          <h2 className="text-lg font-semibold">Why it exists</h2>
+          <p className="text-sm text-subtext leading-relaxed">
+            Picking courts by hand at a busy session always ends the same way: the
+            same four players together again, and someone quietly sure they have
+            waited the longest. This app is the ledger that settles it - it counts
+            the games, the waiting and the levels, and shows its working so the
+            group can see why the next court is the next court.
+          </p>
         </div>
 
         <p className="text-sm text-subtext leading-relaxed pt-4">

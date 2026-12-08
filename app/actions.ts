@@ -250,7 +250,7 @@ export async function deletePlayer(id: string, userId?: string) {
       if (remaining > 0) {
         return {
           success: true,
-          message: `off your roster - still in ${remaining} other roster${remaining === 1 ? "" : "s"}, so the player record stays`,
+          message: "off your roster",
         };
       }
     } else {

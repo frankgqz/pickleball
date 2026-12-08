@@ -88,9 +88,8 @@ export default function StandingsTable({
           bVal = b.seedTotal;
           break;
         case "score":
-          aVal = (a as any).score ?? 0;
-          bVal = (b as any).score ?? 0;
-          break;
+          // gaps ascend: 0 = next on court first (Frank 2026-12-08)
+          return ((a as any).score ?? 0) - ((b as any).score ?? 0);
         case "wins":
           aVal = a.wins || 0;
           bVal = b.wins || 0;

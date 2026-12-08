@@ -13,7 +13,7 @@ import WaitingPanel from "@/components/WaitingPanel";
 import type { PairingEntry } from "@/components/PairingStrip";
 import type { PairingSeen } from "@/components/CourtRolling";
 import GameLog from "@/components/GameLog";
-import { emptyQueue, joinQueue, joinCredit, restoreFromRounds, toggleSit, isSitting, claimCourt, unclaimCourt, submitGame, QueueState } from "@/app/courtQueue";
+import { emptyQueue, joinQueue, joinCredit, restoreFromRounds, toggleSit, isSitting, claimCourt, unclaimCourt, submitGame, QueueState, swapCourtSlots, waitingList} from "@/app/courtQueue";
 import { CourtConfig, COURT_DEFAULTS, standingScore } from "@/app/courtEngine";
 import { CompletedRound, MatchFormat, Player, StandingsEntry } from "@/components/Types";
 import { signIn, signOut } from "next-auth/react";
@@ -395,14 +395,27 @@ export default function Page() {
   if (config.format === "COURT") {
     const busyIds = new Set(Object.values(courtQueue.onCourt).flatMap((c) => c.ids));
     const activeCount = Object.keys(courtQueue.players).filter((id) => !isSitting(courtQueue, id) && !busyIds.has(id)).length;
+    // the 0 thing (Frank 2026-12-08): the standings Score column shows the
+    // GAP to the next on court - the same zero as the waiting ladder
+    const nextUp = waitingList(courtQueue, courtCfg, Date.now())[0]?.score ?? 0;
     for (const p of Object.values(courtQueue.players)) {
-      courtScore[p.id] = standingScore(p, Date.now(), courtCfg, { courts: config.courts || 6, activePlayers: Math.max(1, activeCount) });
+      courtScore[p.id] = standingScore(p, Date.now(), courtCfg, { courts: config.courts || 6, activePlayers: Math.max(1, activeCount) }) - nextUp;
     }
   }
 
   const handleCourtClaim = useCallback((court: number, ids: string[]) => {
     setCourtQueue((q) => claimCourt(q, court, ids, Date.now()));
   }, []);
+
+  // select-then-swap in by-court (Frank 2026-12-08) - the by-round
+  // interaction: click one player, click another, they trade places
+  const [swapSel, setSwapSel] = useState<{ court: number | null; id: string } | null>(null);
+  const handleSwapClick = useCallback((court: number | null, id: string) => {
+    if (!swapSel) { setSwapSel({ court, id }); return; }
+    if (swapSel.court === court && swapSel.id === id) { setSwapSel(null); return; }
+    setCourtQueue((q) => swapCourtSlots(q, swapSel, { court, id }));
+    setSwapSel(null);
+  }, [swapSel]);
 
   const handleCourtSubmit = useCallback(async (court: number, team1: string[], team2: string[], s1: number, s2: number, durationMin: number) => {
     const gameNumber = roundHistory.length + 1;
@@ -636,8 +649,7 @@ export default function Page() {
             onClaim={handleCourtClaim}
             onUndoClaim={(court) => setCourtQueue((q) => unclaimCourt(q, court))}
             onSubmit={handleCourtSubmit}
-            onPairingsSeen={handlePairingsSeen}
-          />
+            onPairingsSeen={handlePairingsSeen} swapSel={swapSel} onSwapClick={handleSwapClick} />
         ) : (
         <CourtsPanel
           roundState={roundState}
@@ -661,7 +673,7 @@ export default function Page() {
         )}
 
         {config.format === "COURT" && (
-          <WaitingPanel queue={courtQueue} cfg={courtCfg} names={names} />
+          <WaitingPanel queue={courtQueue} cfg={courtCfg} names={names} swapSel={swapSel} onSwapClick={handleSwapClick} />
         )}
 
         <StandingsTable

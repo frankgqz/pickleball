@@ -263,3 +263,40 @@ export function submitGame(
 }
 
 export { standingScore }
+
+// SWAP (Frank 2026-12-08: "by courts, allow players to be swapped around just
+// like by round") - select-then-swap moves people between courts and the pool.
+// ids swap POSITIONS so the team slots keep their shape. A pool player must be
+// active (not sitting) and not already busy; both-pool swaps are a no-op.
+export function swapCourtSlots(
+  q: QueueState,
+  a: { court: number | null; id: string },
+  b: { court: number | null; id: string }
+): QueueState {
+  if (a.court === null && b.court === null) return q
+  const onCourt: typeof q.onCourt = {}
+  for (const k of Object.keys(q.onCourt)) {
+    const c = q.onCourt[Number(k)]
+    onCourt[Number(k)] = { ...c, ids: [...c.ids] }
+  }
+  const idsOf = (court: number) => onCourt[court]?.ids ?? []
+  const busy = new Set(Object.values(onCourt).flatMap((c) => c.ids))
+  const poolOk = (id: string) => !!q.players[id] && !busy.has(id) && !isSitting(q, id)
+  const slot = (court: number | null, id: string) => (court === null ? -1 : idsOf(court).indexOf(id))
+
+  const aSlot = slot(a.court, a.id)
+  const bSlot = slot(b.court, b.id)
+  if (a.court !== null && aSlot < 0) return q
+  if (b.court !== null && bSlot < 0) return q
+  if (a.court !== null && b.court !== null) {
+    idsOf(a.court)[aSlot] = b.id
+    idsOf(b.court)[bSlot] = a.id
+  } else if (a.court !== null) {
+    if (!poolOk(b.id)) return q
+    idsOf(a.court)[aSlot] = b.id
+  } else {
+    if (!poolOk(a.id)) return q
+    idsOf(b.court as number)[bSlot] = a.id
+  }
+  return { ...q, onCourt }
+}

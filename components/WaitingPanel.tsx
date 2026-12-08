@@ -7,6 +7,8 @@ import type { CourtConfig, ScoreWhy } from "@/app/courtEngine";
 import { sitRate } from "@/app/courtEngine";
 
 interface Props {
+  swapSel: { court: number | null; id: string } | null;
+  onSwapClick: (court: number | null, id: string) => void;
   queue: QueueState;
   cfg: CourtConfig;
   names: Record<string, string>;
@@ -41,7 +43,7 @@ function derivation(
   lines.push(`sits missed games: ${row.cycles} × ${coef(cycleRate)} = ${s(why.absence)}`);
   lines.push(`join credit: pool avg + bonus ${f(cfg.courtJoinBonus ?? 0)} = ${s(why.offset)}`);
   lines.push(`total = ${s(row.score)}`);
-  lines.push(`the zero (the next player's score): ${s(-topScore)}`);
+  lines.push(`the zero (the next on court's score): ${s(-topScore)}`);
   lines.push(`────────────────────────────────`);
   lines.push(`gap = ${s(row.score - topScore)}`);
   if (withFit && fitWhy) {
@@ -58,7 +60,7 @@ function derivation(
   return lines.join("\n");
 }
 
-export default function WaitingPanel({ queue, cfg, names }: Props) {
+export default function WaitingPanel({ queue, cfg, names, swapSel, onSwapClick }: Props) {
   const [, setTick] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setTick((x) => x + 1), 30000);
@@ -95,8 +97,11 @@ export default function WaitingPanel({ queue, cfg, names }: Props) {
         {rows.map((row, i) => (
           <div
             key={row.id}
+            onClick={() => onSwapClick(null, row.id)}
+            title="click to select - click another to swap"
             className={
-              "flex items-center gap-2 px-3 py-2 rounded-lg text-sm border " +
+              "flex items-center gap-2 px-3 py-2 rounded-lg text-sm border cursor-pointer " +
+              (swapSel?.id === row.id ? "ring-2 ring-accent " : "") +
               (i === 0
                 ? "bg-accent-soft border-l-4 border-l-accent"
                 : quartet.has(row.id)
