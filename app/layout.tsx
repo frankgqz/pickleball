@@ -72,8 +72,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // nothing reconfigures after hydration. The legacy map mirrors the
   // inline script + storage.ts.
   const cookieTheme = (await cookies()).get("gqz-theme")?.value ?? "";
-  const LEGACY: Record<string, string> = { dark: "night", ink: "onigiri", sky: "bubble", matcha: "onsen" };
-  const VALID = ["wood", "night", "bubble", "onsen", "onigiri"];
+  const LEGACY: Record<string, string> = { dark: "night", ink: "onigiri", sky: "bubble", matcha: "resort", onsen: "resort" };
+  const VALID = ["wood", "night", "bubble", "resort", "onigiri"];
   const mapped = LEGACY[cookieTheme] ?? cookieTheme;
   const initialTheme = VALID.includes(mapped) ? mapped : undefined;
   return (
@@ -92,7 +92,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             if (saved === 'dark') saved = 'night';
             if (saved === 'ink') saved = 'onigiri';
             if (saved === 'sky') saved = 'bubble';
-            if (saved === 'matcha') saved = 'onsen';
+            if (saved === 'matcha' || saved === 'onsen') saved = 'resort';
             var theme = saved || (sysDark ? 'night' : 'wood');
             document.documentElement.setAttribute('data-theme', theme);
           })();`}
