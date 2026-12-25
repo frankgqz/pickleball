@@ -9,6 +9,7 @@
   --color-panel: var(--theme-panel);
   --color-btn-start: var(--theme-btn-start);
   --color-btn-end: var(--theme-btn-end);
+  --color-on-accent-2: var(--theme-on-accent-2);
   --radius-sm: var(--theme-radius-input);
   --radius-md: var(--theme-radius-input);
   --radius-lg: var(--theme-radius-button);
