@@ -427,10 +427,10 @@ export default function Page() {
     // with the card's chip swap is then visible and real.
     const four = ids.map((id) => courtQueue.players[id]).filter(Boolean);
     const ordered = four.length === 4
-      ? (() => { const [ta, tb] = splitTeams(four as any, ids[0]); return [...ta.map((x: any) => x.id), ...tb.map((x: any) => x.id)]; })()
+      ? (() => { const [ta, tb] = splitTeams(four as any, ids[0], config.pairMap || {}); return [...ta.map((x: any) => x.id), ...tb.map((x: any) => x.id)]; })()
       : ids;
     setCourtQueue((q) => claimCourt(q, court, ordered, Date.now()));
-  }, [courtQueue]);
+  }, [courtQueue, config.pairMap]);
 
   // select-then-swap in by-court (Frank 2026-12-08) - the by-round
   // interaction: click one player, click another, they trade places
@@ -677,7 +677,7 @@ export default function Page() {
             onToggleSitting={toggleSittingPaired}
             onRemoveFromPool={removeFromPoolPaired}
             onClearAll={handleClearPool}
-            teamsMode={config.roundFormat === "TEAMS"}
+            teamsMode={config.format === "COURT" || config.roundFormat === "TEAMS"}
             pairMap={config.pairMap || {}}
             onPair={handlePair}
           />
@@ -689,6 +689,7 @@ export default function Page() {
             queue={courtQueue}
             names={names}
             cfg={courtCfg}
+            pairMap={config.pairMap || {}}
             venueCap={config.courts || 6}
             strip={pairingStrip}
             onClaim={handleCourtClaim}

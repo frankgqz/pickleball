@@ -161,7 +161,7 @@ export default function GameLog({ roundHistory, names, sessionEnded, onEndSessio
             {!currentDbSessionId && <option value="">current session</option>}
             {[...sessions].reverse().map((s) => (
               <option key={s.id} value={s.id}>
-                {(s.isEnded ? "\U0001F3C1" : "\U0001F3BE") + " " + (s.name || "session") + " \u00b7 " + new Date(s.createdAt).toLocaleDateString() + " \u00b7 " + count(s) + "p \u00b7 " + (s.rounds?.length ?? 0) + "g \u00b7 " + ((s.config as any)?.format === "COURT" ? "by court" : "by round")}
+                {(s.isEnded ? "\u{1F3C1}" : "\u{1F3BE}") + " " + (s.name || "session") + " \u00b7 " + new Date(s.createdAt).toLocaleDateString() + " \u00b7 " + count(s) + "p \u00b7 " + (s.rounds?.length ?? 0) + "g \u00b7 " + ((s.config as any)?.format === "COURT" ? "by court" : "by round")}
               </option>
             ))}
           </select>
@@ -170,7 +170,7 @@ export default function GameLog({ roundHistory, names, sessionEnded, onEndSessio
               onClick={() => { if (confirm("Delete this session and all its games? This cannot be undone.")) onDeleteSession(picked) }}
               title="delete this session"
               className="role-quiet px-2 py-1.5 text-xs shrink-0"
-            >{"\U0001F5D1"}</button>
+            >{"\u{1F5D1}"}</button>
           )}
         </div>
       ) : (
@@ -263,7 +263,7 @@ export default function GameLog({ roundHistory, names, sessionEnded, onEndSessio
                         <button
                           onClick={() => { if (confirm(`Delete game #${r.roundNumber}? This will recompute session standings.`)) onDeleteRound(r.roundNumber, r.sessionId) }}
                           className="role-danger px-2 h-6 text-xs shrink-0 shadow-lg"
-                        >{"\U0001F5D1"}</button>
+                          >{"\u{1F5D1}"}</button>
                       )}
                     </>
                   ) : (

@@ -20,6 +20,7 @@ type Props = {
   queue: QueueState
   names: Record<string, string>
   cfg: CourtConfig
+  pairMap?: Record<string, string>
   venueCap: number
   strip?: PairingEntry[]
   sessionEnded?: boolean
@@ -39,7 +40,7 @@ function usePairingCapture(key: string, seen: PairingSeen[], onPairingsSeen?: (s
   }, [key]);
 }
 
-export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessionEnded, onClaim, onUndoClaim, onSubmit, onPairingsSeen, swapSel, onSwapClick, onRefresh }: Props) {
+export default function CourtRolling({ queue, names, cfg, pairMap, venueCap, strip, sessionEnded, onClaim, onUndoClaim, onSubmit, onPairingsSeen, swapSel, onSwapClick, onRefresh }: Props) {
   const [scores, setScores] = useState<Record<string, string>>({})
   // undo asks once (Frank 2026-12-08): the lane shows a confirm button
   const [undoArm, setUndoArm] = useState<number | null>(null)
@@ -68,7 +69,7 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessi
       const steps = pickCourt(rem, now, cfg, { courts: Math.max(1, courtCount) })
       const four = steps.slice(0, 4).map((s) => rem.find((p) => p.id === s[0].id)!)
       const anchor = four.find((p) => p.id === steps[0][0].id)!
-      const [teamA, teamB] = splitTeams(four)
+      const [teamA, teamB] = splitTeams(four, undefined, pairMap)
       const waitMin = (now - anchor.waitSince) / 60000
       seen.push({
         court,
@@ -202,7 +203,7 @@ export default function CourtRolling({ queue, names, cfg, venueCap, strip, sessi
               )
             }
 
-            const [teamA, teamB] = splitTeams(sug.four, sug.steps[0][0].id)
+            const [teamA, teamB] = splitTeams(sug.four, sug.steps[0][0].id, pairMap)
             const forced = sug.available === 4
             const thin = sug.available < 6
             return (

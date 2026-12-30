@@ -140,8 +140,43 @@ export function standingScore(
 }
 
 /** the default team split of a picked four: sorted 1-4 by rating,
- *  1+4 vs 2+3 (Frank) — players swap freely after. */
-export function splitTeams(four: CourtPlayer[], anchorId?: string): [CourtPlayer[], CourtPlayer[]] {
+ *  1+4 vs 2+3 (Frank) — players swap freely after. A marked partner pair
+ *  (config.pairMap) plays together as one team and overrides the split. */
+export function splitTeams(four: CourtPlayer[], anchorId?: string, pairMap?: Record<string, string>): [CourtPlayer[], CourtPlayer[]] {
+  // a mutual pair is one team; a one-way map entry is a misclick, not a pair
+  const partnerOf = (id: string): string | undefined => {
+    const p = pairMap?.[id]
+    return p && pairMap?.[p] === id ? p : undefined
+  }
+  const byId = new Map(four.map((p) => [p.id, p]))
+  const claimed = new Set<string>()
+  const pairs: [CourtPlayer, CourtPlayer][] = []
+  for (const p of four) {
+    if (claimed.has(p.id)) continue
+    const qid = partnerOf(p.id)
+    const q = qid ? byId.get(qid) : undefined
+    if (q && !claimed.has(q.id)) {
+      pairs.push([p, q])
+      claimed.add(p.id)
+      claimed.add(q.id)
+    }
+  }
+  if (pairs.length > 0) {
+    const singles = four.filter((p) => !claimed.has(p.id)).sort((a, b) => b.dupr - a.dupr)
+    const teams: [CourtPlayer[], CourtPlayer[]] = pairs.length >= 2
+      ? [pairs[0], pairs[1]]
+      : [pairs[0], [singles[0], singles[1]]]
+    // the built-on person leads their own team's first slot (never split a pair)
+    if (anchorId) {
+      const lead = (t: CourtPlayer[]) => {
+        const i = t.findIndex((p) => p.id === anchorId)
+        if (i === 1) { const tmp = t[0]; t[0] = t[1]; t[1] = tmp }
+      }
+      if (teams[0].some((p) => p.id === anchorId)) lead(teams[0])
+      else if (teams[1].some((p) => p.id === anchorId)) { lead(teams[1]); const tmp = teams[0]; teams[0] = teams[1]; teams[1] = tmp }
+    }
+    return teams
+  }
   const s = [...four].sort((a, b) => b.dupr - a.dupr)
   const teams: [CourtPlayer[], CourtPlayer[]] = [[s[0], s[3]], [s[1], s[2]]]
   // the built-on person leads the card: top-left = team A's first slot
